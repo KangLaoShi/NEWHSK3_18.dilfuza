@@ -1,421 +1,667 @@
-<!DOCTYPE html>
-<html lang="uz">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dilfuza Kāng lǎo shī - Xitoy Tili</title>
-    
-    <!-- Tailwind CSS for styling -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    
-    <!-- Import Map for React and Lucide Icons -->
-    <script type="importmap">
-    {
-      "imports": {
-        "react": "https://esm.sh/react@18.2.0",
-        "react-dom/client": "https://esm.sh/react-dom@18.2.0/client",
-        "lucide-react": "https://esm.sh/lucide-react@0.263.1"
+import React, { useState, useEffect, useMemo } from 'react';
+import { Volume2, CheckCircle, XCircle, ArrowRight, RefreshCcw, ChevronDown, ChevronUp, BookOpen, Check, PlayCircle } from 'lucide-react';
+
+const SPEAK = (text) => {
+  if ('speechSynthesis' in window) {
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = 'zh-CN';
+    utterance.rate = 0.9;
+    window.speechSynthesis.speak(utterance);
+  }
+};
+
+const VOCAB_DATA = [
+  { hanzi: "怎样", pinyin: "zěnyàng", uz: "qanday", ru: "как", en: "how" },
+  { hanzi: "过节", pinyin: "guòjié", uz: "bayramni nishonlash", ru: "праздновать праздник", en: "celebrate a festival" },
+  { hanzi: "节", pinyin: "jié", uz: "bayram", ru: "праздник", en: "festival" },
+  { hanzi: "节日", pinyin: "jiérì", uz: "bayram / ayyom", ru: "праздник", en: "festival" },
+  { hanzi: "联欢", pinyin: "liánhuān", uz: "uchrashuv / ziyofat", ru: "собираться вместе", en: "get-together" },
+  { hanzi: "大概", pinyin: "dàgài", uz: "taxminan / ehtimol", ru: "примерно / вероятно", en: "roughly / probably" },
+  { hanzi: "春节", pinyin: "Chūnjié", uz: "Bahor bayrami", ru: "Праздник весны", en: "Spring Festival" },
+  { hanzi: "阿姨", pinyin: "āyí", uz: "xola", ru: "тётя", en: "aunt" },
+  { hanzi: "叔叔", pinyin: "shūshu", uz: "amaki", ru: "дядя", en: "uncle" },
+  { hanzi: "收", pinyin: "shōu", uz: "qabul qilmoq", ru: "получать / принимать", en: "accept" },
+  { hanzi: "总", pinyin: "zǒng", uz: "har doim", ru: "всегда", en: "always" },
+  { hanzi: "起", pinyin: "qǐ", uz: "boshlab", ru: "начинать / с (какого-то времени)", en: "used after a verb" },
+  { hanzi: "见面", pinyin: "jiànmiàn", uz: "ko'rishmoq", ru: "встречаться", en: "meet" },
+  { hanzi: "矿泉水", pinyin: "kuàngquánshuǐ", uz: "mineral suv", ru: "минеральная вода", en: "mineral water" },
+  { hanzi: "刚刚", pinyin: "gānggāng", uz: "hozirgina", ru: "только что", en: "just now" },
+  { hanzi: "出发", pinyin: "chūfā", uz: "yo'lga chiqmoq", ru: "отправляться", en: "depart" },
+  { hanzi: "不久", pinyin: "bùjiǔ", uz: "yaqinda / tez orada", ru: "скоро / недавно", en: "soon" },
+  { hanzi: "发生", pinyin: "fāshēng", uz: "sodir bo'lmoq", ru: "происходить", en: "happen" },
+  { hanzi: "刚", pinyin: "gāng", uz: "endigina", ru: "только", en: "just" },
+  { hanzi: "只要", pinyin: "zhǐyào", uz: "modomiki / sharti bilan", ru: "если только / при условии", en: "as long as" },
+  { hanzi: "学期", pinyin: "xuéqī", uz: "semestr", ru: "семестр", en: "semester" },
+  { hanzi: "毕业", pinyin: "bìyè", uz: "bitirmoq (o'qishni)", ru: "окончить (учебное заведение)", en: "graduate" },
+  { hanzi: "出生", pinyin: "chūshēng", uz: "tug'ilmoq", ru: "родиться", en: "be born" },
+  { hanzi: "完成", pinyin: "wánchéng", uz: "tugatmoq / bajarmoq", ru: "завершать", en: "complete; finish" },
+  { hanzi: "过去", pinyin: "guòqu", uz: "o'tmish / o'tgan", ru: "прошлое", en: "past" },
+  { hanzi: "目标", pinyin: "mùbiāo", uz: "maqsad", ru: "цель", en: "goal" },
+  { hanzi: "懂得", pinyin: "dǒngde", uz: "tushunmoq / bilmoq", ru: "понимать", en: "understand; know" },
+  { hanzi: "发展", pinyin: "fāzhǎn", uz: "rivojlanmoq", ru: "развиваться", en: "develop" },
+  { hanzi: "坚持", pinyin: "jiānchí", uz: "qat'iy turmoq / davom ettirmoq", ru: "настаивать / упорствовать", en: "persevere in" }
+];
+
+const DIALOGUES = [
+  {
+    title: "Text 1: 在飞机上，白家月和李文在聊天儿",
+    lines: [
+      { speaker: "白家月", hanzi: "我要在中国过年，真开心。", pinyin: "Wǒ yào zài Zhōngguó guònián, zhēn kāixīn.", uz: "Xitoyda Yangi yilni nishonlayman, juda xursandman!", ru: "Я буду праздновать Новый год в Китае, я так рада!", en: "I'm going to celebrate Chinese New Year in China, I'm so happy!" },
+      { speaker: "李文", hanzi: "第一次请外国朋友来家里过春节，我也很高兴。", pinyin: "Dì yī cì qǐng wàiguó péngyou lái jiālǐ guò Chūnjié, wǒ yě hěn gāoxìng.", uz: "Birinchi marta chet ellik do'stimni bahor bayramida uyga taklif qilyapman, men ham juda xursandman.", ru: "Впервые приглашаю иностранного друга домой на Праздник весны, я тоже очень рад.", en: "First time inviting a foreign friend home for Spring Festival, I'm also very happy." },
+      { speaker: "白家月", hanzi: "你们怎样过节？", pinyin: "Nǐmen zěnyàng guòjié?", uz: "Bayramni qanday nishonlaysizlar?", ru: "Как вы празднуете?", en: "How do you celebrate the festival?" },
+      { speaker: "李文", hanzi: "春节是中国最重要的节日，我们一般会回家，跟家人一起过。", pinyin: "Chūnjié shì Zhōngguó zuì zhòngyào de jiérì, wǒmen yìbān huì huíjiā, gēn jiārén yìqǐ guò.", uz: "Bahor bayrami Xitoydagi eng muhim bayramdir, biz odatda uyga qaytamiz va uni oilamiz bilan nishonlaymiz.", ru: "Праздник весны - самый важный праздник в Китае. Мы обычно едем домой и празднуем с семьей.", en: "Spring Festival is the most important festival in China. We usually go home and celebrate with our family." },
+      { speaker: "白家月", hanzi: "那你跟家人会一起做什么？", pinyin: "Nà nǐ gēn jiārén huì yìqǐ zuò shénme?", uz: "Unda oilangiz bilan birga nima qilasizlar?", ru: "Что же вы будете делать вместе с семьей?", en: "Then what will you do together with your family?" },
+      { speaker: "李文", hanzi: "我们家会一边包饺子，一边看春节联欢晚会，一直到十二点以后才睡觉。", pinyin: "Wǒmen jiā huì yìbiān bāo jiǎozi, yìbiān kàn Chūnjié liánhuān wǎnhuì, yìzhí dào shí'èr diǎn yǐhòu cái shuìjiào.", uz: "Bizning oilamiz chuchvara tugadi va ayni paytda bahor bayrami galakonsertini tomosha qiladi, soat 12 dan keyin uxlaymiz.", ru: "Наша семья будет лепить пельмени и смотреть новогодний гала-концерт, и мы ляжем спать только после 12 часов.", en: "Our family will make dumplings while watching the Spring Festival Gala, and we won't go to sleep until after 12 o'clock." },
+      { speaker: "白家月", hanzi: "听起来很有意思。春节放几天假？", pinyin: "Tīng qǐlái hěn yǒu yìsi. Chūnjié fàng jǐ tiān jià?", uz: "Juda qiziqarli eshitilyapti. Bahor bayramida necha kun dam olinadi?", ru: "Звучит очень интересно. Сколько выходных на Праздник весны?", en: "Sounds very interesting. How many days off for the Spring Festival?" },
+      { speaker: "李文", hanzi: "大概七八天。", pinyin: "Dàgài qī bā tiān.", uz: "Taxminan yetti-sakkiz kun.", ru: "Примерно семь-восемь дней.", en: "Probably seven or eight days." }
+    ]
+  },
+  {
+    title: "Text 2: 在李文家，白家月给李文的父母拜年",
+    lines: [
+      { speaker: "白家月", hanzi: "张阿姨，李叔叔。过年好！这是我准备的礼物，请收下。", pinyin: "Zhāng āyí, Lǐ shūshu. Guònián hǎo! Zhè shì wǒ zhǔnbèi de lǐwù, qǐng shōuxià.", uz: "Chjan xola, Li amaki. Yangi yilingiz bilan! Bu men tayyorlagan sovg'a, iltimos, qabul qiling.", ru: "Тётя Чжан, дядя Ли. С Новым годом! Это подарок, который я приготовила, пожалуйста, примите.", en: "Aunt Zhang, Uncle Li. Happy New Year! This is the gift I prepared, please accept it." },
+      { speaker: "李叔叔", hanzi: "谢谢家月，你太客气了！", pinyin: "Xièxie Jiāyuè, nǐ tài kèqi le!", uz: "Rahmat Jiayue, juda xushmuomalasiz!", ru: "Спасибо, Цзяюэ, ты слишком вежлива!", en: "Thank you Jiayue, you are too polite!" },
+      { speaker: "张阿姨", hanzi: "总听小文说起你，今天终于有机会见面了。", pinyin: "Zǒng tīng Xiǎowén shuō qǐ nǐ, jīntiān zhōngyú yǒu jīhuì jiànmiàn le.", uz: "Syaoven doim siz haqingizda gapirib berardi, nihoyat bugun ko'rishish nasib etdi.", ru: "Сяовэнь всегда рассказывал о тебе, сегодня наконец-то выпал шанс встретиться.", en: "Xiaowen always talks about you, today we finally have a chance to meet." },
+      { speaker: "白家月", hanzi: "谢谢您和叔叔请我来家里做客。", pinyin: "Xièxie nín hé shūshu qǐng wǒ lái jiālǐ zuòkè.", uz: "Sizga va amakiga meni uyingizga mehmon qilib chaqirganingiz uchun rahmat.", ru: "Спасибо вам и дяде за то, что пригласили меня в гости.", en: "Thank you and Uncle for inviting me to be a guest at your home." },
+      { speaker: "李叔叔", hanzi: "桌子上有饮料，还有矿泉水，你想喝什么就自己拿。", pinyin: "Zhuōzi shàng yǒu yǐnliào, hái yǒu kuàngquánshuǐ, nǐ xiǎng hē shénme jiù zìjǐ ná.", uz: "Stolda ichimliklar va mineral suv bor, nimani xohlasangiz o'zingiz olavering.", ru: "На столе напитки, а также минеральная вода, бери сама, что хочешь выпить.", en: "There are drinks on the table, and mineral water. You can take whatever you want to drink." },
+      { speaker: "张阿姨", hanzi: "你先坐着看会儿电视，饺子很快就包好了。", pinyin: "Nǐ xiān zuò zhe kàn huìr diànshì, jiǎozi hěn kuài jiù bāo hǎo le.", uz: "Siz o'tirib televizor ko'rib turing, chuchvaralar tez orada tayyor bo'ladi.", ru: "Посиди пока, посмотри телевизор, пельмени скоро будут готовы.", en: "You sit and watch TV for a while, the dumplings will be ready soon." },
+      { speaker: "白家月", hanzi: "我刚刚看视频学会了包饺子，我跟你们一起包吧。", pinyin: "Wǒ gānggāng kàn shìpín xuéhuì le bāo jiǎozi, wǒ gēn nǐmen yìqǐ bāo ba.", uz: "Men hozirgina video ko'rib chuchvara tugishni o'rgandim, kelinglar, men ham sizlar bilan tugaman.", ru: "Я только что посмотрела видео и научилась лепить пельмени, давайте я буду лепить вместе с вами.", en: "I just watched a video and learned how to make dumplings, let me make them with you." }
+    ]
+  },
+  {
+    title: "Text 3: 在李文家，李文妈妈和白家月在聊天儿",
+    lines: [
+      { speaker: "白家月", hanzi: "这张照片是李文出国前照的吗？", pinyin: "Zhè zhāng zhàopiàn shì Lǐ Wén chūguó qián zhào de ma?", uz: "Bu surat Li Ven chet elga ketishidan oldin olinganmi?", ru: "Эта фотография сделана до того, как Ли Вэнь уехал за границу?", en: "Was this photo taken before Li Wen went abroad?" },
+      { speaker: "张阿姨", hanzi: "对，这是他从北京出发时，我们全家在机场照的。", pinyin: "Duì, zhè shì tā cóng Běijīng chūfā shí, wǒmen quánjiā zài jīchǎng zhào de.", uz: "Ha, bu surat u Pekindan yo'lga chiqayotganida, butun oilamiz bilan aeroportda olingan.", ru: "Да, мы сфотографировались всей семьей в аэропорту, когда он отправлялся из Пекина.", en: "Yes, it was taken by our whole family at the airport when he departed from Beijing." },
+      { speaker: "白家月", hanzi: "那是三四年前吧？", pinyin: "Nà shì sān sì nián qián ba?", uz: "Bu uch-to'rt yil oldin bo'lgan, shundaymi?", ru: "Это было три или четыре года назад, верно?", en: "That was three or four years ago, right?" },
+      { speaker: "张阿姨", hanzi: "是啊，时间过得真快，好像是不久前发生的一样。", pinyin: "Shì a, shíjiān guò de zhēn kuài, hǎoxiàng shì bùjiǔ qián fāshēng de yíyàng.", uz: "Shunday, vaqt juda tez o'tyapti, xuddi yaqinda sodir bo'lgandek.", ru: "Да, время летит так быстро, кажется, что это случилось совсем недавно.", en: "Yes, time flies so fast, it seems like it happened not long ago." },
+      { speaker: "白家月", hanzi: "您一定特别想李文吧？", pinyin: "Nín yídìng tèbié xiǎng Lǐ Wén ba?", uz: "Li Venni juda sog'insangiz kerak, to'g'rimi?", ru: "Вы, должно быть, очень скучаете по Ли Вэню?", en: "You must miss Li Wen very much, right?" },
+      { speaker: "张阿姨", hanzi: "他刚离开家时，我很不习惯，只要几天不跟他视频，就很想他。", pinyin: "Tā gāng líkāi jiā shí, wǒ hěn bù xíguàn, zhǐyào jǐ tiān bù gēn tā shìpín, jiù hěn xiǎng tā.", uz: "U uydan yangi ketganida men umuman o'rgana olmadim, faqat bir necha kun u bilan video orqali gaplashmasam, uni juda sog'inardim.", ru: "Когда он только уехал из дома, мне было очень непривычно, если мы не общались по видео несколько дней, я очень скучала по нему.", en: "When he first left home, I was not used to it. As long as I didn't video chat with him for a few days, I would miss him a lot." },
+      { speaker: "白家月", hanzi: "还有最后一个学期就要毕业了，他很快就会回来了。", pinyin: "Hái yǒu zuìhòu yí ge xuéqī jiù yào bìyè le, tā hěn kuài jiù huì huílái le.", uz: "Bitirishgacha faqat oxirgi semestr qoldi, u tez orada qaytib keladi.", ru: "До окончания остался всего один семестр, он скоро вернется.", en: "There is only one semester left before graduation, he will come back soon." }
+    ]
+  },
+  {
+    title: "Text 4: 在家里，白家月在写日记",
+    lines: [
+      { speaker: "白家月", hanzi: "这次来中国，我最高兴的是认识了李文的父母。他们给我看了李文出生时的照片，还给我讲了很多他过去的故事。李文高中的时候想学医，从那时起就努力学习。高三的时候，因为成绩特别好，他得到了出国留学的机会。在他身上，我懂得了，只要一直坚持，就能完成自己的目标。我相信，他以后一定会发展得更好。", pinyin: "Zhè cì lái Zhōngguó, wǒ zuì gāoxìng de shì rènshi le Lǐ Wén de fùmǔ. Tāmen gěi wǒ kàn le Lǐ Wén chūshēng shí de zhàopiàn, hái gěi wǒ jiǎng le hěn duō tā guòqù de gùshi. Lǐ Wén gāozhōng de shíhou xiǎng xuéyī, cóng nà shí qǐ jiù nǔlì xuéxí. Gāosān de shíhou, yīnwèi chéngjì tèbié hǎo, tā dédào le chūguó liúxué de jīhuì. Zài tā shēnshang, wǒ dǒngde le, zhǐyào yìzhí jiānchí, jiù néng wánchéng zìjǐ de mùbiāo. Wǒ xiāngxìn, tā yǐhòu yídìng huì fāzhǎn de gèng hǎo.", uz: "Bu safar Xitoyga kelib, men Li Venning ota-onasi bilan tanishganimdan juda xursandman. Ular menga Li Venning tug'ilgandagi suratlarini ko'rsatishdi va uning o'tmishdagi voqealarini so'zlab berishdi. Li Ven yuqori sinfda o'qiyotganida tibbiyotni o'rganishni xohlagan, o'shandan beri u astoydil o'qigan. Yuqori sinfning uchinchi yilida uning baholari juda yaxshi bo'lgani uchun chet elda o'qish imkoniyatiga ega bo'lgan. Undan men shuni tushunib yetdimki, har doim qat'iyatli bo'lsangiz, maqsadlaringizga erisha olasiz. Men uning kelajakda yanada yaxshiroq rivojlanishiga ishonaman.", ru: "Приехав в Китай в этот раз, я больше всего рада знакомству с родителями Ли Вэня. Они показали мне фотографии Ли Вэня при рождении и рассказали много историй из его прошлого. В старшей школе Ли Вэнь хотел изучать медицину и с тех пор усердно учился. В выпускном классе благодаря отличным оценкам он получил возможность учиться за границей. На его примере я поняла, что если постоянно упорствовать, то можно достичь своей цели. Я верю, что в будущем он будет развиваться еще лучше.", en: "Coming to China this time, I am happiest to have met Li Wen's parents. They showed me photos of Li Wen when he was born and told me many stories about his past. Li Wen wanted to study medicine in high school, and he studied hard from then on. In his senior year of high school, because of his excellent grades, he got the opportunity to study abroad. From him, I learned that as long as you persevere, you can complete your goals. I believe he will definitely develop even better in the future." }
+    ]
+  }
+];
+
+const GRAMMAR_DATA = [
+  {
+    title: "1. 概数表达法 (Approximate Numbers)",
+    uz_title: "Taxminiy raqamlarni ifodalash",
+    explanation: "汉语中相邻的两个数字连用，表示不确定的数量。In Chinese, two adjacent numbers used together indicate an approximate quantity.",
+    examples: [
+      { hanzi: "春节大概放七八天假。", pinyin: "Chūnjié dàgài fàng qī bā tiān jià.", uz: "Bahor bayramida taxminan yetti-sakkiz kun dam olinadi." },
+      { hanzi: "教室里来了五六个学生。", pinyin: "Jiàoshì lǐ lái le wǔ liù ge xuéshēng.", uz: "Sinfga besh-oltita talaba keldi." },
+      { hanzi: "这些照片是三四年前照的吧？", pinyin: "Zhèxiē zhàopiàn shì sān sì nián qián zhào de ba?", uz: "Bu suratlar uch-to'rt yil oldin olinganmi?" }
+    ]
+  },
+  {
+    title: "2. “刚才”和“刚刚” (Comparison)",
+    uz_title: "“刚才” va “刚刚” farqi",
+    explanation: "刚才 (time noun): refers to the immediate past, usually just a few minutes ago. 刚刚 (time adverb): happened not long ago from the speaker's perspective (could be minutes or months).",
+    examples: [
+      { hanzi: "刚才的电话是我妈妈打来的。", pinyin: "Gāngcái de diànhuà shì wǒ māma dǎ lái de.", uz: "Hozirgi qo'ng'iroqni onam qildilar." },
+      { hanzi: "我刚刚看视频学会了包饺子。", pinyin: "Wǒ gānggāng kàn shìpín xuéhuì le bāo jiǎozi.", uz: "Men hozirgina video ko'rib, chuchvara tugishni o'rgandim." },
+      { hanzi: "他刚刚来北京两个月。", pinyin: "Tā gānggāng lái Běijīng liǎng ge yuè.", uz: "U Pekinga kelganiga endigina ikki oy bo'ldi." }
+    ]
+  },
+  {
+    title: "3. 条件复句“只要……，就……”",
+    uz_title: "Shartli ergash gap “只要……，就……”",
+    explanation: "只要 introduces a sufficient condition that guarantees the result following 就. (As long as... then...)",
+    examples: [
+      { hanzi: "我只要几天不跟他视频，就很想他。", pinyin: "Wǒ zhǐyào jǐ tiān bù gēn tā shìpín, jiù hěn xiǎng tā.", uz: "Men faqat bir necha kun u bilan video orqali gaplashmasam, uni juda sog'inaman." },
+      { hanzi: "只要你同意，我们就这么决定了。", pinyin: "Zhǐyào nǐ tóngyì, wǒmen jiù zhème juédìng le.", uz: "Modomiki siz rozi ekansiz, biz shunday qaror qildik." },
+      { hanzi: "只要你坚持每天早睡，身体就一定会好起来。", pinyin: "Zhǐyào nǐ jiānchí měitiān zǎo shuì, shēntǐ jiù yídìng huì hǎo qǐlái.", uz: "Har kuni erta uxlashni kanda qilmasangiz, sog'ligingiz albatta yaxshilanadi." }
+    ]
+  },
+  {
+    title: "4. 固定格式“从……起”",
+    uz_title: "“从……起” qat'iy qolip",
+    explanation: "从……起 means 'Starting from...'. It is often used to indicate time.",
+    examples: [
+      { hanzi: "他从那时起就努力学习。", pinyin: "Tā cóng nà shí qǐ jiù nǔlì xuéxí.", uz: "U o'shandan beri astoydil o'qiydi." },
+      { hanzi: "从那天起，我们就变成了好朋友。", pinyin: "Cóng nà tiān qǐ, wǒmen jiù biànchéng le hǎo péngyǒu.", uz: "O'sha kundan boshlab biz yaxshi do'st bo'lib qoldik." },
+      { hanzi: "从那次旅游起，我对中国文化更有兴趣了。", pinyin: "Cóng nà cì lǚyóu qǐ, wǒ duì Zhōngguó wénhuà gèng yǒu xìngqù le.", uz: "O'sha sayohatdan boshlab, men Xitoy madaniyatiga ko'proq qiziqib qoldim." }
+    ]
+  }
+];
+
+const GRAMMAR_TEST_DATA = [
+  { question: "他刚离开家时，很不习惯，（  ）几天不跟父母视频，（  ）很想他们。", options: ["只有...才...", "只要...就...", "虽然...但是...", "因为...所以..."], answer: "只要...就..." },
+  { question: "我（  ）看过一遍，不想再看了。", options: ["刚才", "刚刚", "过去", "起"], answer: "刚才" },
+  { question: "我们（  ）那天（  ），就变成了好朋友。", options: ["从...起...", "在...起...", "只要...就...", "因为...所以..."], answer: "从...起..." },
+  { question: "这些照片是（  ）年前照的吧？", options: ["三四", "三和四", "三四的", "三或四"], answer: "三四" },
+  { question: "（  ）你努力学习，一定能得到好成绩。", options: ["只有", "只要", "大概", "刚"], answer: "只要" },
+  { question: "我不是（  ）开始学习中文的，我已经学了一年了。", options: ["刚刚", "刚才", "总是", "过去"], answer: "刚刚" }
+];
+
+const FILL_BLANKS_DATA = [
+  { sentence: "我来中国几个月，还没在中国（  ）春节。", options: ["过", "刚", "总", "收"], answer: "过" },
+  { sentence: "这是我给您准备的小礼物，请您（  ）下。", options: ["收", "起", "刚刚", "完成"], answer: "收" },
+  { sentence: "过年的时候，小孩子（  ）会收到大人给的红包。", options: ["总", "大概", "刚刚", "懂得"], answer: "总" },
+  { sentence: "从上个月（  ），妈妈就开始为春节做准备了。", options: ["起", "发生", "发展", "刚"], answer: "起" },
+  { sentence: "春节的时候只要有时间，一定要跟朋友们（  ）。", options: ["见面", "过节", "出发", "目标"], answer: "见面" },
+  { sentence: "你想（  ）过今年的春节？", options: ["怎样", "坚持", "目标", "大概"], answer: "怎样" },
+  { sentence: "这一年（  ）了很多开心的事。", options: ["发生", "出发", "懂得", "坚持"], answer: "发生" },
+  { sentence: "我回家住（  ）三四天，然后出去旅游。", options: ["大概", "不久", "目标", "坚持"], answer: "大概" },
+  { sentence: "我一定要（  ）到12点，新的一年开始以后再睡觉。", options: ["坚持", "完成", "发展", "发生"], answer: "坚持" },
+  { sentence: "新年就要到了，可是今年的目标还没（  ）呢。", options: ["完成", "懂得", "联欢", "毕业"], answer: "完成" },
+  { sentence: "我们家会一边看（  ）晚会，一边吃饺子。", options: ["联欢", "节日", "学期", "过去"], answer: "联欢" },
+  { sentence: "弟弟（  ）在2015年。", options: ["出生", "毕业", "发生", "出发"], answer: "出生" },
+  { sentence: "只要你（  ）怎么照顾自己，妈妈就放心了。", options: ["懂得", "坚持", "收", "目标"], answer: "懂得" },
+  { sentence: "这个城市的经济（  ）得很快。", options: ["发展", "坚持", "过去", "不久"], answer: "发展" },
+  { sentence: "你们大学每个（  ）有几个月？", options: ["学期", "节日", "大概", "阿姨"], answer: "学期" },
+  { sentence: "明年春天我哥哥就大学（  ）了。", options: ["毕业", "出生", "发生", "出发"], answer: "毕业" },
+  { sentence: "别忘了买几瓶（  ）带着路上喝。", options: ["矿泉水", "联欢", "春节", "叔叔"], answer: "矿泉水" },
+  { sentence: "他（  ）来北京两个月，还不太习惯这里的生活。", options: ["刚刚", "怎样", "总是", "过去"], answer: "刚刚" }
+];
+
+const shuffle = (array) => {
+  let currentIndex = array.length, randomIndex;
+  while (currentIndex !== 0) {
+    randomIndex = Math.floor(Math.random() * currentIndex);
+    currentIndex--;
+    [array[currentIndex], array[randomIndex]] = [array[randomIndex], array[currentIndex]];
+  }
+  return array;
+};
+
+// ------ Tabs Components ------
+
+const TabFlashcards = () => {
+  const [index, setIndex] = useState(0);
+  const [isFlipped, setIsFlipped] = useState(false);
+  const word = VOCAB_DATA[index];
+
+  const nextWord = () => {
+    setIndex((prev) => (prev + 1) % VOCAB_DATA.length);
+    setIsFlipped(false);
+  };
+  const prevWord = () => {
+    setIndex((prev) => (prev - 1 + VOCAB_DATA.length) % VOCAB_DATA.length);
+    setIsFlipped(false);
+  };
+
+  return (
+    <div className="flex flex-col items-center p-6 bg-white/5 backdrop-blur-lg border border-white/10 rounded-3xl shadow-2xl w-full max-w-md mx-auto">
+      <div className="flex items-center gap-4 mb-6">
+        <span className="text-gray-400 text-sm font-medium tracking-widest">{index + 1} / {VOCAB_DATA.length}</span>
+      </div>
+
+      {/* Flip Card Container */}
+      <div className="w-full h-[22rem] relative group [perspective:1000px] mb-8">
+        <div 
+          className={`w-full h-full relative transition-all duration-500 [transform-style:preserve-3d] cursor-pointer ${isFlipped ? '[transform:rotateY(180deg)]' : ''}`}
+          onClick={() => setIsFlipped(!isFlipped)}
+        >
+          {/* Front side (Hanzi only) */}
+          <div className="absolute inset-0 w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-indigo-500/20 to-purple-500/20 rounded-3xl border border-indigo-400/30 shadow-inner [backface-visibility:hidden]">
+            <button 
+              onClick={(e) => { e.stopPropagation(); SPEAK(word.hanzi); }} 
+              className="absolute top-4 right-4 p-3 bg-white/10 rounded-full hover:bg-white/20 transition-all z-10"
+            >
+              <Volume2 className="text-indigo-200" size={24} />
+            </button>
+            <h1 className="text-8xl md:text-9xl font-medium text-white tracking-widest drop-shadow-lg">{word.hanzi}</h1>
+            <p className="absolute bottom-6 text-indigo-300/60 text-sm font-medium tracking-widest uppercase">Aylantirish uchun bosing</p>
+          </div>
+
+          {/* Back side (Pinyin & Translations) */}
+          <div className="absolute inset-0 w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-purple-500/20 to-indigo-500/20 rounded-3xl border border-purple-400/30 shadow-inner [backface-visibility:hidden] [transform:rotateY(180deg)] p-6 text-center">
+            <button 
+              onClick={(e) => { e.stopPropagation(); SPEAK(word.hanzi); }} 
+              className="absolute top-4 right-4 p-3 bg-white/10 rounded-full hover:bg-white/20 transition-all z-10"
+            >
+              <Volume2 className="text-indigo-200" size={24} />
+            </button>
+            <h2 className="text-4xl text-indigo-200 font-medium tracking-widest mb-6">{word.pinyin}</h2>
+            <div className="flex flex-col gap-3 w-full max-w-[90%]">
+              <div className="bg-black/30 rounded-xl p-3 border border-white/5 flex items-center">
+                <span className="text-xs text-indigo-400 font-bold mr-3 w-8 text-right uppercase">UZ:</span>
+                <span className="text-white text-base font-medium text-left">{word.uz}</span>
+              </div>
+              <div className="bg-black/30 rounded-xl p-3 border border-white/5 flex items-center">
+                <span className="text-xs text-blue-400 font-bold mr-3 w-8 text-right uppercase">RU:</span>
+                <span className="text-white text-base font-medium text-left">{word.ru}</span>
+              </div>
+              <div className="bg-black/30 rounded-xl p-3 border border-white/5 flex items-center">
+                <span className="text-xs text-emerald-400 font-bold mr-3 w-8 text-right uppercase">EN:</span>
+                <span className="text-white text-base font-medium text-left">{word.en}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="flex justify-between w-full gap-4">
+        <button onClick={prevWord} className="flex-1 py-4 bg-gray-700/50 hover:bg-gray-600/50 rounded-xl text-white font-medium transition-all">Oldingisi</button>
+        <button onClick={nextWord} className="flex-1 py-4 bg-indigo-600 hover:bg-indigo-500 rounded-xl text-white font-medium transition-all shadow-lg shadow-indigo-600/30">Keyingisi</button>
+      </div>
+    </div>
+  );
+};
+
+const TabVocabTest = () => {
+  const [questions, setQuestions] = useState([]);
+  const [currentIdx, setCurrentIdx] = useState(0);
+  const [score, setScore] = useState(0);
+  const [isFinished, setIsFinished] = useState(false);
+  const [feedback, setFeedback] = useState(null);
+
+  useEffect(() => {
+    // Generate questions for ALL 29 words
+    let generated = [...VOCAB_DATA].map(word => {
+      let options = [word.uz];
+      let pool = VOCAB_DATA.filter(w => w.hanzi !== word.hanzi);
+      pool = shuffle(pool);
+      options.push(pool[0].uz, pool[1].uz, pool[2].uz);
+      return {
+        hanzi: word.hanzi,
+        answer: word.uz,
+        options: shuffle(options)
+      };
+    });
+    setQuestions(shuffle(generated));
+  }, []);
+
+  const handleAnswer = (opt) => {
+    if (feedback !== null) return;
+    const isCorrect = opt === questions[currentIdx].answer;
+    if (isCorrect) setScore(s => s + 1);
+    setFeedback({ selected: opt, isCorrect });
+
+    setTimeout(() => {
+      setFeedback(null);
+      if (currentIdx + 1 < questions.length) {
+        setCurrentIdx(c => c + 1);
+      } else {
+        setIsFinished(true);
       }
-    }
-    </script>
-    
-    <!-- Babel for compiling JSX in browser -->
-    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    }, 1200);
+  };
 
-    <style>
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-    </style>
-</head>
-<body class="bg-gray-50">
-    <div id="root"></div>
+  const restart = () => {
+    setQuestions(shuffle([...questions]));
+    setCurrentIdx(0);
+    setScore(0);
+    setIsFinished(false);
+  };
 
-    <script type="text/babel" data-type="module">
-        import React, { useState, useEffect } from 'react';
-        import { createRoot } from 'react-dom/client';
-        import { Volume2, Info, Loader2, Sparkles, MessageSquare, Key } from 'lucide-react';
+  if (questions.length === 0) return null;
 
-        // Component to render a single Chinese character with highlighted radical strokes
-        const HanziViewer = ({ char, manualRadicalStrokes }) => {
-            const [characterData, setCharacterData] = useState(null);
-            const [loading, setLoading] = useState(true);
-            const [error, setError] = useState(false);
-            
-            useEffect(() => {
-                const fetchData = async () => {
-                    try {
-                        setLoading(true);
-                        // Using hanzi-writer-data to get accurate stroke paths
-                        const response = await fetch(`https://cdn.jsdelivr.net/npm/hanzi-writer-data@2.0/${char}.json`);
-                        if (!response.ok) throw new Error('Failed to load');
-                        const data = await response.json();
-                        setCharacterData(data);
-                        setError(false);
-                    } catch (err) {
-                        console.error(`Error loading data for ${char}:`, err);
-                        setError(true);
-                    } finally {
-                        setLoading(false);
-                    }
-                };
+  if (isFinished) {
+    return (
+      <div className="flex flex-col items-center p-8 bg-white/5 backdrop-blur-lg border border-white/10 rounded-3xl w-full max-w-lg mx-auto text-center">
+        <CheckCircle className="text-emerald-400 w-20 h-20 mb-6" />
+        <h2 className="text-3xl text-white font-bold mb-2">Test Yakunlandi!</h2>
+        <p className="text-xl text-indigo-200 mb-8">Natijangiz: {score} / {questions.length}</p>
+        <button onClick={restart} className="flex items-center gap-2 py-3 px-8 bg-indigo-600 hover:bg-indigo-500 rounded-full text-white font-medium transition-all shadow-lg">
+          <RefreshCcw size={20} /> Qaytadan boshlash
+        </button>
+      </div>
+    );
+  }
 
-                fetchData();
-            }, [char]);
+  const currentQ = questions[currentIdx];
 
-            if (loading) return <div className="h-32 w-32 md:h-40 md:w-40 flex items-center justify-center text-slate-300"><Loader2 className="animate-spin" size={32} /></div>;
-            if (error || !characterData) return <div className="text-8xl md:text-9xl font-serif text-slate-800 mb-4">{char}</div>;
+  return (
+    <div className="flex flex-col p-6 bg-white/5 backdrop-blur-lg border border-white/10 rounded-3xl w-full max-w-lg mx-auto">
+      <div className="flex justify-between items-center text-sm font-medium text-gray-400 mb-8">
+        <span>Savol {currentIdx + 1} / {questions.length}</span>
+        <span>To'g'ri: <span className="text-emerald-400">{score}</span></span>
+      </div>
+      <h2 className="text-center text-gray-300 text-lg mb-6">To'g'ri tarjimani tanlang:</h2>
+      <div className="flex justify-center mb-10">
+        <h1 className="text-7xl font-bold text-white tracking-widest bg-white/10 px-10 py-6 rounded-2xl border border-white/10 shadow-inner">
+          {currentQ.hanzi}
+        </h1>
+      </div>
+      <div className="grid grid-cols-1 gap-4">
+        {currentQ.options.map((opt, i) => {
+          let btnClass = "py-4 px-6 rounded-xl border font-medium text-lg transition-all text-left w-full ";
+          if (feedback) {
+            if (opt === currentQ.answer) {
+              btnClass += "bg-emerald-500/20 border-emerald-500/50 text-emerald-200";
+            } else if (opt === feedback.selected && !feedback.isCorrect) {
+              btnClass += "bg-red-500/20 border-red-500/50 text-red-200";
+            } else {
+              btnClass += "bg-white/5 border-white/10 text-gray-400 opacity-50";
+            }
+          } else {
+            btnClass += "bg-white/5 border-white/10 text-gray-200 hover:bg-white/10 hover:border-white/30";
+          }
+          return (
+            <button key={i} onClick={() => handleAnswer(opt)} className={btnClass} disabled={feedback !== null}>
+              {opt}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
 
-            const strokesToHighlight = manualRadicalStrokes || characterData.radStrokes || [];
+const TabDialogues = () => {
+  return (
+    <div className="flex flex-col gap-8 w-full max-w-4xl mx-auto">
+      {DIALOGUES.map((dialogue, idx) => (
+        <div key={idx} className="bg-white/5 backdrop-blur-md border border-white/10 rounded-3xl overflow-hidden shadow-2xl">
+          <div className="bg-indigo-900/40 p-4 border-b border-white/10 flex items-center">
+            <BookOpen className="text-indigo-400 mr-3" />
+            <h2 className="text-xl font-medium text-white">{dialogue.title}</h2>
+          </div>
+          <div className="p-6 flex flex-col gap-6">
+            {dialogue.lines.map((line, lidx) => (
+              <DialogueLine key={lidx} line={line} />
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+};
 
-            return (
-                <div className="relative">
-                    <svg 
-                        viewBox="0 0 1024 1024" 
-                        className="w-32 h-32 md:w-40 md:h-40 mb-4 cursor-pointer overflow-visible"
-                    >
-                        <g transform="translate(0, 900) scale(1, -1)">
-                            {characterData.strokes.map((strokePath, index) => {
-                                const isRadical = strokesToHighlight.includes(index);
-                                return (
-                                    <path
-                                        key={index}
-                                        d={strokePath}
-                                        fill={isRadical ? "#ec4899" : "#374151"} 
-                                        className={`transition-colors duration-300 ${isRadical ? 'drop-shadow-sm' : ''}`}
-                                    />
-                                );
-                            })}
-                        </g>
-                    </svg>
-                </div>
-            );
-        };
+const DialogueLine = ({ line }) => {
+  const [showTrans, setShowTrans] = useState(false);
+  return (
+    <div className="flex flex-col gap-2 p-4 bg-white/5 rounded-2xl border border-white/5 hover:border-white/10 transition-colors">
+      <div className="flex justify-between items-start">
+        <div>
+          <span className="text-sm text-indigo-400 font-semibold mb-1 block uppercase tracking-wider">{line.speaker}</span>
+          <p className="text-2xl text-white font-medium mb-1 leading-relaxed">{line.hanzi}</p>
+          <p className="text-lg text-gray-400 mb-3">{line.pinyin}</p>
+        </div>
+        <button onClick={() => SPEAK(line.hanzi)} className="p-2 text-indigo-300 hover:bg-white/10 rounded-full transition-colors flex-shrink-0">
+          <PlayCircle size={28} />
+        </button>
+      </div>
+      <div>
+        <button onClick={() => setShowTrans(!showTrans)} className="text-sm font-medium text-gray-500 hover:text-indigo-300 flex items-center gap-1 transition-colors">
+          {showTrans ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+          {showTrans ? "Tarjimalarni yashirish" : "Tarjimalarni ko'rsatish"}
+        </button>
+        {showTrans && (
+          <div className="mt-4 flex flex-col gap-3 p-4 bg-black/20 rounded-xl border border-white/5">
+            <p className="text-gray-300 text-sm"><span className="text-xs text-indigo-500 font-bold mr-2">UZ:</span> {line.uz}</p>
+            <p className="text-gray-300 text-sm"><span className="text-xs text-blue-500 font-bold mr-2">RU:</span> {line.ru}</p>
+            <p className="text-gray-300 text-sm"><span className="text-xs text-red-500 font-bold mr-2">EN:</span> {line.en}</p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
 
-        const ChineseLearningApp = () => {
-            const [speaking, setSpeaking] = useState(null);
-            const [aiContent, setAiContent] = useState({});
-            const [aiLoading, setAiLoading] = useState({});
-            const [userApiKey, setUserApiKey] = useState("");
-            const [showKeyInput, setShowKeyInput] = useState(false);
+const TabGrammar = () => {
+  return (
+    <div className="w-full max-w-4xl mx-auto flex flex-col gap-6">
+      {GRAMMAR_DATA.map((gram, idx) => (
+        <div key={idx} className="bg-white/5 backdrop-blur-md border border-white/10 rounded-3xl p-6 shadow-xl">
+          <h2 className="text-2xl text-white font-medium mb-2">{gram.title}</h2>
+          <h3 className="text-indigo-400 font-medium mb-4">{gram.uz_title}</h3>
+          <p className="text-gray-300 text-base mb-6 bg-black/20 p-4 rounded-xl border border-white/5">{gram.explanation}</p>
+          <div className="flex flex-col gap-4">
+            <h4 className="text-sm font-semibold tracking-wider text-gray-500 uppercase">Misollar (Examples)</h4>
+            {gram.examples.map((ex, i) => (
+              <div key={i} className="pl-4 border-l-4 border-indigo-500">
+                <p className="text-xl text-white mb-1">{ex.hanzi}</p>
+                <p className="text-gray-400 text-base mb-1">{ex.pinyin}</p>
+                <p className="text-indigo-200/70 text-sm italic">{ex.uz}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+};
 
-            const cards = [
-                // --- BATCH 1 (Image 2 - 你好...) ---
-                { id: 101, char: "你", pinyin: "nǐ", uzbekMeaning: "Sen", radical: "亻", radicalPinyin: "dān rén", radicalAudio: "单人", radicalNameUzbek: "Tik turgan odam", radicalNameEn: "Standing person", manualRadicalStrokes: [0, 1], highlightColor: "text-pink-500" },
-                { id: 102, char: "好", pinyin: "hǎo", uzbekMeaning: "Yaxshi", radical: "女", radicalPinyin: "nǚ", radicalNameUzbek: "Ayol", radicalNameEn: "Female", manualRadicalStrokes: [0, 1, 2], highlightColor: "text-pink-500" },
-                { id: 103, char: "叫", pinyin: "jiào", uzbekMeaning: "Atalmoq / Chaqirmoq", radical: "口", radicalPinyin: "kǒu", radicalNameUzbek: "Og'iz", radicalNameEn: "Mouth", manualRadicalStrokes: [0, 1, 2], highlightColor: "text-pink-500" },
-                { id: 104, char: "名", pinyin: "míng", uzbekMeaning: "Ism", radical: "夕", radicalPinyin: "xī", radicalNameUzbek: "Kechki payt / Quyosh botishi", radicalNameEn: "Sunset", manualRadicalStrokes: [0, 1, 2], highlightColor: "text-pink-500" },
-                { id: 105, char: "字", pinyin: "zì", uzbekMeaning: "So'z / Ieroglif", radical: "宀", radicalPinyin: "bǎo", radicalNameUzbek: "Tom (uyning tomi)", radicalNameEn: "Roof with chimney", manualRadicalStrokes: [0, 1, 2], highlightColor: "text-pink-500" },
-                { id: 106, char: "您", pinyin: "nín", uzbekMeaning: "Siz (Hurmat bilan)", radical: "心", radicalPinyin: "xīn", radicalNameUzbek: "Yurak", radicalNameEn: "Heart", manualRadicalStrokes: [7, 8, 9, 10], highlightColor: "text-pink-500" },
+const TabGrammarTest = () => {
+  const [questions, setQuestions] = useState([]);
+  const [currentIdx, setCurrentIdx] = useState(0);
+  const [score, setScore] = useState(0);
+  const [isFinished, setIsFinished] = useState(false);
+  const [feedback, setFeedback] = useState(null);
 
-                // --- ORIGINAL BATCH (今每...) ---
-                { id: 1, char: "今", pinyin: "jīn", uzbekMeaning: "Bugun / Hozir", radical: "人", radicalPinyin: "rén", radicalNameUzbek: "Cho'zilayotgan odam (Odam)", radicalNameEn: "Stretching person", manualRadicalStrokes: [0, 1], highlightColor: "text-pink-500" },
-                { id: 2, char: "每", pinyin: "měi", uzbekMeaning: "Har bir", radical: "母", radicalPinyin: "mǔ", radicalNameUzbek: "Ona", radicalNameEn: "Mother", manualRadicalStrokes: [2, 3, 4, 5, 6], highlightColor: "text-pink-500" },
-                { id: 3, char: "明", pinyin: "míng", uzbekMeaning: "Yorug' / Oydin", radical: "日", radicalPinyin: "rì", radicalNameUzbek: "Quyosh", radicalNameEn: "Sun", manualRadicalStrokes: [0, 1, 2, 3], highlightColor: "text-pink-500" },
-                { id: 4, char: "服", pinyin: "fú", uzbekMeaning: "Kiyim / Xizmat", radical: "月", radicalPinyin: "yuè", radicalNameUzbek: "Tana / Go'sht", radicalNameEn: "Flesh", note: "Ko'rinishi 'Oy' (yuè) kabi, lekin aslida 'Go'sht' (ròu) ma'nosini bildiradi.", manualRadicalStrokes: [0, 1, 2, 3], highlightColor: "text-pink-500" },
-                { id: 5, char: "岁", pinyin: "suì", uzbekMeaning: "Yosh (yillar)", radical: "山", radicalPinyin: "shān", radicalNameUzbek: "Tog'", radicalNameEn: "Mountain", manualRadicalStrokes: [0, 1, 2], highlightColor: "text-pink-500" },
-                { id: 6, char: "现", pinyin: "xiàn", uzbekMeaning: "Hozir / Paydo bo'lmoq", radical: "王", radicalPinyin: "wáng", radicalNameUzbek: "Nefrit / Qimmatbaho tosh", radicalNameEn: "Jade", note: "Ko'rinishi 'Qirol' (wáng) kabi, lekin aslida 'Nefrit' (yù) ma'nosini bildiradi.", manualRadicalStrokes: [0, 1, 2, 3], highlightColor: "text-pink-500" },
+  useEffect(() => {
+    const qList = [...GRAMMAR_TEST_DATA].map(q => ({ ...q, options: shuffle([...q.options]) }));
+    setQuestions(shuffle(qList));
+  }, []);
 
-                // --- BATCH 2 (语码...) ---
-                { id: 201, char: "语", pinyin: "yǔ", uzbekMeaning: "Til / Nutq", radical: "讠", radicalPinyin: "yán", radicalNameUzbek: "So'z / Nutq", radicalNameEn: "Speech", manualRadicalStrokes: [0, 1], highlightColor: "text-pink-500" },
-                { id: 202, char: "码", pinyin: "mǎ", uzbekMeaning: "Kod / Raqam", radical: "石", radicalPinyin: "shí", radicalNameUzbek: "Tosh", radicalNameEn: "Rock", manualRadicalStrokes: [0, 1, 2, 3, 4], highlightColor: "text-pink-500" },
-                { id: 203, char: "常", pinyin: "cháng", uzbekMeaning: "Tez-tez / Doimiy", radical: "⺌", radicalPinyin: "xiǎo", radicalNameUzbek: "Kichik", radicalNameEn: "Small", manualRadicalStrokes: [0, 1, 2], highlightColor: "text-pink-500" },
-                { id: 204, char: "的", pinyin: "de", uzbekMeaning: "-ning (qo'shimcha)", radical: "白", radicalPinyin: "bái", radicalNameUzbek: "Oq", radicalNameEn: "White", manualRadicalStrokes: [0, 1, 2, 3, 4], highlightColor: "text-pink-500" },
-                { id: 205, char: "都", pinyin: "dōu", uzbekMeaning: "Hamma / Hammasi", radical: "阝", radicalPinyin: "ěr", radicalAudio: "耳", radicalNameUzbek: "Shahar (Quloq)", radicalNameEn: "Ear", manualRadicalStrokes: [8, 9], highlightColor: "text-pink-500" },
-                { id: 206, char: "级", pinyin: "jí", uzbekMeaning: "Daraja / Sinf", radical: "纟", radicalPinyin: "sī", radicalNameUzbek: "Ipak", radicalNameEn: "Silk", manualRadicalStrokes: [0, 1, 2], highlightColor: "text-pink-500" },
+  const handleAnswer = (opt) => {
+    if (feedback !== null) return;
+    const isCorrect = opt === questions[currentIdx].answer;
+    if (isCorrect) setScore(s => s + 1);
+    setFeedback({ selected: opt, isCorrect });
 
-                // --- BATCH 3 (和爸...) ---
-                { id: 301, char: "和", pinyin: "hé", uzbekMeaning: "Va / Bilan", radical: "禾", radicalPinyin: "hé", radicalNameUzbek: "Maysa / Ko'chat", radicalNameEn: "Seedling", manualRadicalStrokes: [0, 1, 2, 3, 4], highlightColor: "text-pink-500" },
-                { id: 302, char: "爸", pinyin: "bà", uzbekMeaning: "Ota", radical: "父", radicalPinyin: "fù", radicalNameUzbek: "Ota", radicalNameEn: "Father", manualRadicalStrokes: [0, 1, 2, 3], highlightColor: "text-pink-500" },
-                { id: 303, char: "这", pinyin: "zhè", uzbekMeaning: "Bu", radical: "辶", radicalPinyin: "zǒu", radicalAudio: "走", radicalNameUzbek: "Harakat / Yurish", radicalNameEn: "Movement", manualRadicalStrokes: [4, 5, 6], highlightColor: "text-pink-500" },
-                { id: 304, char: "没", pinyin: "méi", uzbekMeaning: "Yo'q", radical: "氵", radicalPinyin: "sān diǎn shuǐ", radicalAudio: "三点水", radicalNameUzbek: "Suv (Uch tomchi suv)", radicalNameEn: "Water", manualRadicalStrokes: [0, 1, 2], highlightColor: "text-pink-500" },
-                { id: 305, char: "差", pinyin: "chà", uzbekMeaning: "Farq / Yomon", radical: "羊", radicalPinyin: "yáng", radicalNameUzbek: "Qo'y", radicalNameEn: "Sheep", manualRadicalStrokes: [0, 1, 2, 3, 4, 5], highlightColor: "text-pink-500" },
-                { id: 306, char: "国", pinyin: "guó", uzbekMeaning: "Davlat / Mamlakat", radical: "囗", radicalPinyin: "wéi", radicalNameUzbek: "O'ralgan joy", radicalNameEn: "Enclosure", manualRadicalStrokes: [0, 1, 7], highlightColor: "text-pink-500" },
+    setTimeout(() => {
+      setFeedback(null);
+      if (currentIdx + 1 < questions.length) {
+        setCurrentIdx(c => c + 1);
+      } else {
+        setIsFinished(true);
+      }
+    }, 1200);
+  };
 
-                // --- NEW BATCH 4 (48 Characters) ---
-                // Image f15ed9
-                { id: 401, char: "律", pinyin: "lǜ", uzbekMeaning: "Qonun", radical: "彳", radicalPinyin: "shuāng rén", radicalAudio: "双人", radicalNameUzbek: "Ikki kishi (Qadam)", radicalNameEn: "Two people", highlightColor: "text-pink-500" },
-                { id: 402, char: "师", pinyin: "shī", uzbekMeaning: "O'qituvchi", radical: "巾", radicalPinyin: "jīn", radicalNameUzbek: "Sochiq", radicalNameEn: "Napkin", manualRadicalStrokes: [2, 3, 4, 5], highlightColor: "text-pink-500" },
-                { id: 403, char: "独", pinyin: "dú", uzbekMeaning: "Yolg'iz", radical: "犭", radicalPinyin: "quǎn", radicalAudio: "犬", radicalNameUzbek: "Hayvon", radicalNameEn: "Animal", highlightColor: "text-pink-500" },
-                { id: 404, char: "雪", pinyin: "xuě", uzbekMeaning: "Qor", radical: "雨", radicalPinyin: "yǔ", radicalNameUzbek: "Yomg'ir", radicalNameEn: "Rain", highlightColor: "text-pink-500" },
-                { id: 405, char: "黑", pinyin: "hēi", uzbekMeaning: "Qora", radical: "灬", radicalPinyin: "sì diǎn", radicalAudio: "四点", radicalNameUzbek: "Olov / Issiqlik", radicalNameEn: "Heat", manualRadicalStrokes: [8, 9, 10, 11], highlightColor: "text-pink-500" },
-                { id: 406, char: "刻", pinyin: "kè", uzbekMeaning: "Chorak / O'ymoq", radical: "刂", radicalPinyin: "dāo", radicalAudio: "刀", radicalNameUzbek: "Uzun pichoq", radicalNameEn: "Long knife", highlightColor: "text-pink-500" },
-                
-                // Image f15eb1
-                { id: 407, char: "床", pinyin: "chuáng", uzbekMeaning: "Karavot", radical: "广", radicalPinyin: "guǎng", radicalNameUzbek: "Boshpana", radicalNameEn: "Shelter", highlightColor: "text-pink-500" },
-                { id: 408, char: "饭", pinyin: "fàn", uzbekMeaning: "Ovqat / Guruch", radical: "饣", radicalPinyin: "shí", radicalNameUzbek: "Ovqat", radicalNameEn: "Food", highlightColor: "text-pink-500" },
-                { id: 409, char: "放", pinyin: "fàng", uzbekMeaning: "Qo'ymoq", radical: "方", radicalPinyin: "fāng", radicalNameUzbek: "Kvadrat", radicalNameEn: "Square", manualRadicalStrokes: [0, 1, 2, 3], highlightColor: "text-pink-500" },
-                { id: 410, char: "睡", pinyin: "shuì", uzbekMeaning: "Uxlamoq", radical: "目", radicalPinyin: "mù", radicalNameUzbek: "Ko'z", radicalNameEn: "Eye", highlightColor: "text-pink-500" },
-                { id: 411, char: "校", pinyin: "xiào", uzbekMeaning: "Maktab", radical: "木", radicalPinyin: "mù", radicalNameUzbek: "Yog'och", radicalNameEn: "Wood", highlightColor: "text-pink-500" },
-                { id: 412, char: "路", pinyin: "lù", uzbekMeaning: "Yo'l", radical: "足", radicalPinyin: "zú", radicalNameUzbek: "Oyoq", radicalNameEn: "Foot", highlightColor: "text-pink-500" },
-                
-                // Image f15e74
-                { id: 413, char: "地", pinyin: "dì", uzbekMeaning: "Yer", radical: "土", radicalPinyin: "tǔ", radicalNameUzbek: "Tuproq", radicalNameEn: "Soil", highlightColor: "text-pink-500" },
-                { id: 414, char: "友", pinyin: "yǒu", uzbekMeaning: "Do'st", radical: "又", radicalPinyin: "yòu", radicalNameUzbek: "Yana", radicalNameEn: "Again", highlightColor: "text-pink-500" },
-                { id: 415, char: "色", pinyin: "sè", uzbekMeaning: "Rang", radical: "⺈", radicalPinyin: "dāo", radicalAudio: "刀", radicalNameUzbek: "Pichoq", radicalNameEn: "Folding knife", manualRadicalStrokes: [0, 1], highlightColor: "text-pink-500" },
-                { id: 416, char: "粉", pinyin: "fěn", uzbekMeaning: "Pushti / Kukun", radical: "米", radicalPinyin: "mǐ", radicalNameUzbek: "Guruch", radicalNameEn: "Rice", highlightColor: "text-pink-500" },
-                { id: 417, char: "影", pinyin: "yǐng", uzbekMeaning: "Film / Soya", radical: "彡", radicalPinyin: "shān", radicalAudio: "衫", radicalNameUzbek: "Bezak", radicalNameEn: "Ornament", highlightColor: "text-pink-500" },
-                { id: 418, char: "衬", pinyin: "chèn", uzbekMeaning: "Astar / Ko'ylak", radical: "衤", radicalPinyin: "yī", radicalNameUzbek: "Kiyim", radicalNameEn: "Clothing", highlightColor: "text-pink-500" },
-                
-                // Image f15b75
-                { id: 419, char: "穿", pinyin: "chuān", uzbekMeaning: "Kiymoq", radical: "穴", radicalPinyin: "xué", radicalNameUzbek: "G'or", radicalNameEn: "Cave", highlightColor: "text-pink-500" },
-                { id: 420, char: "短", pinyin: "duǎn", uzbekMeaning: "Qisqa", radical: "矢", radicalPinyin: "shǐ", radicalNameUzbek: "O'q", radicalNameEn: "Arrow", highlightColor: "text-pink-500" },
-                { id: 421, char: "颜", pinyin: "yán", uzbekMeaning: "Rang / Yuz", radical: "页", radicalPinyin: "yè", radicalNameUzbek: "Sahifa / Yuz", radicalNameEn: "Page", highlightColor: "text-pink-500" },
-                { id: 422, char: "拉", pinyin: "lā", uzbekMeaning: "Tortmoq", radical: "扌", radicalPinyin: "shǒu", radicalAudio: "手", radicalNameUzbek: "Qo'l", radicalNameEn: "Hand", highlightColor: "text-pink-500" },
-                { id: 423, char: "英", pinyin: "yīng", uzbekMeaning: "Qahramon / Ingliz", radical: "艹", radicalPinyin: "cǎo", radicalNameUzbek: "O't / Maysa", radicalNameEn: "Grass", highlightColor: "text-pink-500" },
-                { id: 424, char: "起", pinyin: "qǐ", uzbekMeaning: "Turmoq / Boshlamoq", radical: "走", radicalPinyin: "zǒu", radicalNameUzbek: "Yurmoq", radicalNameEn: "Walk", highlightColor: "text-pink-500" },
-                
-                // Image f15b34
-                { id: 425, char: "数", pinyin: "shù", uzbekMeaning: "Raqam", radical: "攵", radicalPinyin: "wén", radicalAudio: "文", radicalNameUzbek: "Yozuv", radicalNameEn: "Writing", highlightColor: "text-pink-500" },
-                { id: 426, char: "欢", pinyin: "huān", uzbekMeaning: "Xursand", radical: "欠", radicalPinyin: "qiàn", radicalNameUzbek: "Qarzdor / Esnamoq", radicalNameEn: "Owe", highlightColor: "text-pink-500" },
-                { id: 427, char: "喜", pinyin: "xǐ", uzbekMeaning: "Yoqtirmoq", radical: "士", radicalPinyin: "shì", radicalNameUzbek: "Olim", radicalNameEn: "Scholar", manualRadicalStrokes: [0, 1, 2], highlightColor: "text-pink-500" },
-                { id: 428, char: "问", pinyin: "wèn", uzbekMeaning: "So'ramoq", radical: "门", radicalPinyin: "mén", radicalNameUzbek: "Eshik", radicalNameEn: "Door", highlightColor: "text-pink-500" },
-                { id: 429, char: "等", pinyin: "děng", uzbekMeaning: "Kutmoq", radical: "⺮", radicalPinyin: "zhú", radicalAudio: "竹", radicalNameUzbek: "Bambuk", radicalNameEn: "Bamboo", highlightColor: "text-pink-500" },
-                { id: 430, char: "铁", pinyin: "tiě", uzbekMeaning: "Temir", radical: "钅", radicalPinyin: "jīn", radicalNameUzbek: "Metall", radicalNameEn: "Metal", highlightColor: "text-pink-500" },
-                
-                // Image f15af7
-                { id: 431, char: "病", pinyin: "bìng", uzbekMeaning: "Kasal", radical: "疒", radicalPinyin: "bìng", radicalNameUzbek: "Kasallik", radicalNameEn: "Disease", highlightColor: "text-pink-500" },
-                { id: 432, char: "炒", pinyin: "chǎo", uzbekMeaning: "Qovurmoq", radical: "火", radicalPinyin: "huǒ", radicalNameUzbek: "Olov", radicalNameEn: "Fire", highlightColor: "text-pink-500" },
-                { id: 433, char: "爱", pinyin: "ài", uzbekMeaning: "Sevgi", radical: "爫", radicalPinyin: "zhǎo", radicalNameUzbek: "Panja", radicalNameEn: "Claw", highlightColor: "text-pink-500" },
-                { id: 434, char: "弹", pinyin: "tán", uzbekMeaning: "Chalmoq", radical: "弓", radicalPinyin: "gōng", radicalNameUzbek: "Yoy", radicalNameEn: "Bow", highlightColor: "text-pink-500" },
-                { id: 435, char: "加", pinyin: "jiā", uzbekMeaning: "Qo'shmoq", radical: "力", radicalPinyin: "lì", radicalNameUzbek: "Kuch", radicalNameEn: "Strength", highlightColor: "text-pink-500" },
-                { id: 436, char: "视", pinyin: "shì", uzbekMeaning: "Ko'rish", radical: "礻", radicalPinyin: "shì", radicalNameUzbek: "Marosim", radicalNameEn: "Ritual", manualRadicalStrokes: [0, 1, 2, 3], highlightColor: "text-pink-500" },
-                
-                // Image f15ab5
-                { id: 437, char: "周", pinyin: "zhōu", uzbekMeaning: "Hafta", radical: "冂", radicalPinyin: "tóng", radicalNameUzbek: "Chegara", radicalNameEn: "Border", manualRadicalStrokes: [0, 1], highlightColor: "text-pink-500" },
-                { id: 438, char: "物", pinyin: "wù", uzbekMeaning: "Narsa", radical: "牛", radicalPinyin: "niú", radicalNameUzbek: "Sigir", radicalNameEn: "Cow", highlightColor: "text-pink-500" },
-                { id: 439, char: "贵", pinyin: "guì", uzbekMeaning: "Qimmat", radical: "贝", radicalPinyin: "bèi", radicalNameUzbek: "Chig'anoq", radicalNameEn: "Shell", highlightColor: "text-pink-500" },
-                { id: 440, char: "冷", pinyin: "lěng", uzbekMeaning: "Sovuq", radical: "冫", radicalPinyin: "liǎng diǎn shuǐ", radicalAudio: "两点水", radicalNameUzbek: "Muz", radicalNameEn: "Ice", highlightColor: "text-pink-500" },
-                { id: 441, char: "房", pinyin: "fáng", uzbekMeaning: "Xona", radical: "户", radicalPinyin: "hù", radicalNameUzbek: "Xonadon", radicalNameEn: "Household", highlightColor: "text-pink-500" },
-                { id: 442, char: "忙", pinyin: "máng", uzbekMeaning: "Band", radical: "忄", radicalPinyin: "xīn", radicalNameUzbek: "Hissiyot", radicalNameEn: "Feeling", highlightColor: "text-pink-500" },
-                
-                // Image f15a5c
-                { id: 443, char: "厅", pinyin: "tīng", uzbekMeaning: "Zal", radical: "厂", radicalPinyin: "chǎng", radicalNameUzbek: "Jar", radicalNameEn: "Cliff", highlightColor: "text-pink-500" },
-                { id: 444, char: "辆", pinyin: "liàng", uzbekMeaning: "Mashina (dona)", radical: "车", radicalPinyin: "chē", radicalNameUzbek: "Transport", radicalNameEn: "Vehicle", highlightColor: "text-pink-500" },
-                { id: 445, char: "站", pinyin: "zhàn", uzbekMeaning: "Bekat", radical: "立", radicalPinyin: "lì", radicalNameUzbek: "Turmoq", radicalNameEn: "Stand", highlightColor: "text-pink-500" },
-                { id: 446, char: "鞋", pinyin: "xié", uzbekMeaning: "Oyoq kiyim", radical: "革", radicalPinyin: "gé", radicalNameUzbek: "Charm", radicalNameEn: "Leather", highlightColor: "text-pink-500" },
-                { id: 447, char: "步", pinyin: "bù", uzbekMeaning: "Qadam", radical: "止", radicalPinyin: "zhǐ", radicalNameUzbek: "To'xtamoq", radicalNameEn: "Stop", highlightColor: "text-pink-500" },
-                { id: 448, char: "虾", pinyin: "xiā", uzbekMeaning: "Qisqichbaqa", radical: "虫", radicalPinyin: "chóng", radicalNameUzbek: "Hasharot", radicalNameEn: "Insect", highlightColor: "text-pink-500" }
-            ];
+  const restart = () => {
+    const qList = [...GRAMMAR_TEST_DATA].map(q => ({ ...q, options: shuffle([...q.options]) }));
+    setQuestions(shuffle(qList));
+    setCurrentIdx(0);
+    setScore(0);
+    setIsFinished(false);
+  };
 
-            const speak = (text, type, id) => {
-                if ('speechSynthesis' in window) {
-                    window.speechSynthesis.cancel();
-                    const utterance = new SpeechSynthesisUtterance(text);
-                    utterance.lang = 'zh-CN';
-                    utterance.rate = 0.8;
-                    utterance.onstart = () => setSpeaking(`${type}-${id}`);
-                    utterance.onend = () => setSpeaking(null);
-                    window.speechSynthesis.speak(utterance);
-                } else {
-                    alert("Sizning brauzeringiz matnni ovozga aylantirishni qo'llab-quvvatlamaydi.");
-                }
-            };
+  if (questions.length === 0) return null;
 
-            const generateSentence = async (id, char) => {
-                if (!userApiKey) {
-                    setShowKeyInput(true);
-                    alert("AI funksiyasini ishlatish uchun Google Gemini API kalitini kiriting (sahifaning pastki qismida).");
-                    return;
-                }
+  if (isFinished) {
+    return (
+      <div className="flex flex-col items-center p-8 bg-white/5 backdrop-blur-lg border border-white/10 rounded-3xl w-full max-w-lg mx-auto text-center">
+        <CheckCircle className="text-emerald-400 w-20 h-20 mb-6" />
+        <h2 className="text-3xl text-white font-bold mb-2">测试完成！</h2>
+        <p className="text-xl text-indigo-200 mb-8">得分： {score} / {questions.length}</p>
+        <button onClick={restart} className="flex items-center gap-2 py-3 px-8 bg-indigo-600 hover:bg-indigo-500 rounded-full text-white font-medium transition-all shadow-lg">
+          <RefreshCcw size={20} /> 再来一次
+        </button>
+      </div>
+    );
+  }
 
-                if (aiContent[id]) return;
+  const currentQ = questions[currentIdx];
 
-                setAiLoading(prev => ({ ...prev, [id]: true }));
-                
-                try {
-                    const prompt = `Create a simple Chinese sentence using the character "${char}" suitable for HSK level 1-2 learners. Also translate it to Uzbek. Return ONLY a JSON object with this structure: { "chinese": "sentence characters", "pinyin": "sentence pinyin", "uzbek": "uzbek translation" }. Do not use markdown code blocks.`;
-                    
-                    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${userApiKey}`, {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                        },
-                        body: JSON.stringify({
-                            contents: [{ parts: [{ text: prompt }] }],
-                            generationConfig: {
-                                responseMimeType: "application/json"
-                            }
-                        })
-                    });
+  return (
+    <div className="flex flex-col p-8 bg-white/5 backdrop-blur-lg border border-white/10 rounded-3xl w-full max-w-lg mx-auto shadow-2xl">
+      <div className="flex justify-between items-center text-sm font-medium text-gray-400 mb-8">
+        <span>问题 {currentIdx + 1} / {questions.length}</span>
+        <span>正确: <span className="text-emerald-400">{score}</span></span>
+      </div>
+      <h2 className="text-center text-gray-300 text-lg mb-6">请选择正确的词语完成句子：</h2>
+      <div className="mb-10 p-6 bg-black/20 rounded-2xl border border-white/5">
+        <h1 className="text-3xl font-medium text-white leading-relaxed">
+          {currentQ.question}
+        </h1>
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        {currentQ.options.map((opt, i) => {
+          let btnClass = "py-4 px-4 rounded-xl border font-medium text-xl transition-all text-center ";
+          if (feedback) {
+            if (opt === currentQ.answer) {
+              btnClass += "bg-emerald-500/20 border-emerald-500/50 text-emerald-200";
+            } else if (opt === feedback.selected && !feedback.isCorrect) {
+              btnClass += "bg-red-500/20 border-red-500/50 text-red-200";
+            } else {
+              btnClass += "bg-white/5 border-white/10 text-gray-400 opacity-50";
+            }
+          } else {
+            btnClass += "bg-white/5 border-white/10 text-gray-200 hover:bg-white/10 hover:border-white/30";
+          }
+          return (
+            <button key={i} onClick={() => handleAnswer(opt)} className={btnClass} disabled={feedback !== null}>
+              {opt}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
 
-                    if (!response.ok) throw new Error('API request failed');
+const TabFillBlanks = () => {
+  const [questions, setQuestions] = useState([]);
+  const [currentIdx, setCurrentIdx] = useState(0);
+  const [score, setScore] = useState(0);
+  const [isFinished, setIsFinished] = useState(false);
+  const [feedback, setFeedback] = useState(null);
 
-                    const data = await response.json();
-                    const textResult = data.candidates?.[0]?.content?.parts?.[0]?.text;
-                    
-                    if (textResult) {
-                        const result = JSON.parse(textResult);
-                        setAiContent(prev => ({ ...prev, [id]: result }));
-                    }
-                } catch (error) {
-                    console.error("AI Generation failed:", error);
-                    alert("Xato yuz berdi. API kalitini tekshiring.");
-                } finally {
-                    setAiLoading(prev => ({ ...prev, [id]: false }));
-                }
-            };
+  useEffect(() => {
+    const qList = [...FILL_BLANKS_DATA].map(q => ({ ...q, options: shuffle([...q.options]) }));
+    setQuestions(qList); // Not shuffled main array to follow logical flow if needed, or shuffle it. Let's shuffle.
+    setQuestions(shuffle(qList));
+  }, []);
 
-            return (
-                <div className="min-h-screen bg-gray-50 p-4 md:p-8 font-sans pb-24">
-                    <div className="max-w-6xl mx-auto">
-                        
-                        {/* Header */}
-                        <header className="text-center mb-10 flex justify-center">
-                            <div className="bg-white py-8 px-8 md:px-16 rounded-3xl border border-slate-200 shadow-sm max-w-4xl w-full relative overflow-hidden">
-                                <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-blue-400 via-purple-400 to-pink-400"></div>
-                                <div className="relative z-10">
-                                    <h1 className="text-3xl md:text-5xl font-extrabold mb-3 text-slate-800 tracking-tight">
-                                        Xitoy Tili Ierogliflari va Radikallari
-                                    </h1>
-                                    <div className="inline-block bg-pink-50/50 rounded-full px-8 py-3 border border-pink-200 shadow-sm mt-3">
-                                        <p className="text-pink-700 text-lg md:text-xl font-medium tracking-wide">
-                                            Dilfuza Kāng lǎo shī bilan xitoy tilini o'rganmiz
-                                        </p>
-                                    </div>
-                                </div>
-                            </div>
-                        </header>
+  const handleAnswer = (opt) => {
+    if (feedback !== null) return;
+    const isCorrect = opt === questions[currentIdx].answer;
+    if (isCorrect) setScore(s => s + 1);
+    setFeedback({ selected: opt, isCorrect });
 
-                        {/* Grid */}
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                            {cards.map((card) => (
-                                <div 
-                                    key={card.id} 
-                                    className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden hover:shadow-md transition-shadow duration-300 flex flex-col"
-                                >
-                                    {/* Main Character Area */}
-                                    <div className="p-6 flex flex-col items-center justify-center bg-white border-b border-slate-100 relative group"
-                                         onClick={() => speak(card.char, 'char', card.id)}>
-                                        <div className="absolute top-4 right-4 text-slate-300 group-hover:text-blue-500 transition-colors">
-                                            <Volume2 size={24} />
-                                        </div>
-                                        <div className="mt-2 relative z-10">
-                                            <HanziViewer 
-                                                char={card.char} 
-                                                manualRadicalStrokes={card.manualRadicalStrokes}
-                                            />
-                                        </div>
-                                        <div className="text-2xl text-slate-400 font-medium mb-1 mt-[-10px]">{card.pinyin}</div>
-                                        <div className="text-xl text-slate-800 font-semibold">{card.uzbekMeaning}</div>
-                                    </div>
+    setTimeout(() => {
+      setFeedback(null);
+      if (currentIdx + 1 < questions.length) {
+        setCurrentIdx(c => c + 1);
+      } else {
+        setIsFinished(true);
+      }
+    }, 1200);
+  };
 
-                                    {/* Radical Section */}
-                                    <div className="p-4 bg-slate-50 flex items-center justify-between z-20 relative">
-                                        <div 
-                                            className="flex items-center space-x-4 cursor-pointer p-2 rounded-lg hover:bg-white hover:shadow-sm transition-all w-full"
-                                            onClick={(e) => {
-                                                e.stopPropagation();
-                                                speak(card.radicalAudio || card.radical, 'radical', card.id);
-                                            }}
-                                        >
-                                            <div className="flex-shrink-0 w-16 h-20 flex flex-col items-center justify-center border border-slate-200 rounded-lg bg-white py-1">
-                                                <span className={`text-3xl ${card.highlightColor} font-serif mb-1`}>{card.radical}</span>
-                                                <span className="text-sm text-slate-500 font-sans font-medium">{card.radicalPinyin}</span>
-                                            </div>
-                                            <div className="flex-1">
-                                                <div className="text-xs text-slate-400 uppercase tracking-wider font-bold mb-1">Radikal (Asos)</div>
-                                                <div className="text-lg font-bold text-slate-700 leading-tight">
-                                                    {card.radicalNameUzbek}
-                                                </div>
-                                                {/* English Meaning - Added here */}
-                                                <div className="text-sm text-slate-400 font-medium leading-tight mt-0.5">
-                                                    {card.radicalNameEn}
-                                                </div>
-                                                {speaking === `radical-${card.id}` && (
-                                                    <span className="text-xs text-pink-500 animate-pulse font-medium">O'qilmoqda...</span>
-                                                )}
-                                            </div>
-                                            <div className="text-slate-300">
-                                                <Volume2 size={20} />
-                                            </div>
-                                        </div>
-                                    </div>
+  const restart = () => {
+    const qList = [...FILL_BLANKS_DATA].map(q => ({ ...q, options: shuffle([...q.options]) }));
+    setQuestions(shuffle(qList));
+    setCurrentIdx(0);
+    setScore(0);
+    setIsFinished(false);
+  };
 
-                                    {/* AI Section */}
-                                    <div className="px-4 pb-4 pt-0 bg-slate-50">
-                                        <button
-                                            onClick={() => generateSentence(card.id, card.char)}
-                                            disabled={aiLoading[card.id] || aiContent[card.id]}
-                                            className={`w-full flex items-center justify-center gap-2 text-sm font-medium py-2 px-3 rounded-lg border transition-all ${
-                                                aiContent[card.id] 
-                                                    ? "bg-purple-50 text-purple-700 border-purple-200 cursor-default" 
-                                                    : "bg-white text-slate-600 border-slate-200 hover:bg-purple-50 hover:text-purple-600 hover:border-purple-200"
-                                            }`}
-                                        >
-                                            {aiLoading[card.id] ? (
-                                                <Loader2 size={16} className="animate-spin" />
-                                            ) : aiContent[card.id] ? (
-                                                <><MessageSquare size={16} /> AI Jumla</>
-                                            ) : (
-                                                <><Sparkles size={16} /> AI Jumla tuzish</>
-                                            )}
-                                        </button>
+  if (questions.length === 0) return null;
 
-                                        {aiContent[card.id] && (
-                                            <div className="mt-2 p-3 bg-white rounded-lg border border-purple-100 shadow-sm">
-                                                <div className="text-lg text-slate-800 font-medium mb-1">{aiContent[card.id].chinese}</div>
-                                                <div className="text-sm text-slate-500 mb-1">{aiContent[card.id].pinyin}</div>
-                                                <div className="text-sm text-purple-600 font-medium">{aiContent[card.id].uzbek}</div>
-                                                <button 
-                                                    onClick={() => speak(aiContent[card.id].chinese, 'sentence', card.id)}
-                                                    className="mt-2 text-xs flex items-center gap-1 text-slate-400 hover:text-purple-600 transition-colors"
-                                                >
-                                                    <Volume2 size={14} /> Tinglash
-                                                </button>
-                                            </div>
-                                        )}
-                                    </div>
+  if (isFinished) {
+    return (
+      <div className="flex flex-col items-center p-8 bg-white/5 backdrop-blur-lg border border-white/10 rounded-3xl w-full max-w-lg mx-auto text-center">
+        <CheckCircle className="text-emerald-400 w-20 h-20 mb-6" />
+        <h2 className="text-3xl text-white font-bold mb-2">Test Yakunlandi!</h2>
+        <p className="text-xl text-indigo-200 mb-8">Natijangiz: {score} / {questions.length}</p>
+        <button onClick={restart} className="flex items-center gap-2 py-3 px-8 bg-indigo-600 hover:bg-indigo-500 rounded-full text-white font-medium transition-all shadow-lg">
+          <RefreshCcw size={20} /> Qaytadan boshlash
+        </button>
+      </div>
+    );
+  }
 
-                                    {/* Note Section */}
-                                    {card.note && (
-                                        <div className="px-4 pb-4 pt-0 bg-slate-50">
-                                            <div className="flex items-start gap-2 text-xs text-slate-500 bg-white border border-slate-200 p-2 rounded">
-                                                <Info size={14} className="mt-0.5 flex-shrink-0 text-blue-400" />
-                                                <span>{card.note}</span>
-                                            </div>
-                                        </div>
-                                    )}
-                                </div>
-                            ))}
-                        </div>
+  const currentQ = questions[currentIdx];
+  const sentenceParts = currentQ.sentence.split("（  ）");
 
-                        {/* Footer & Settings */}
-                        <footer className="mt-12 text-center text-slate-400 text-sm pb-8 border-t border-slate-100 pt-8">
-                            <p className="mb-4">Ovozli yordamchi brauzeringizning "Speech Synthesis" texnologiyasidan foydalanadi.</p>
-                            
-                            {/* API Key Input for Standalone Usage */}
-                            <div className="max-w-md mx-auto bg-white p-4 rounded-xl border border-slate-100 shadow-sm">
-                                <div 
-                                    className="flex items-center justify-center gap-2 text-slate-500 cursor-pointer hover:text-slate-700 mb-2"
-                                    onClick={() => setShowKeyInput(!showKeyInput)}
-                                >
-                                    <Key size={16} />
-                                    <span>AI Sozlamalari (AI Settings)</span>
-                                </div>
-                                
-                                {showKeyInput && (
-                                    <div className="animate-in fade-in slide-in-from-top-2">
-                                        <p className="text-xs text-slate-400 mb-2">
-                                            AI funksiyasini ishlatish uchun Google Gemini API kalitini kiriting (ixtiyoriy).
-                                        </p>
-                                        <input 
-                                            type="password" 
-                                            placeholder="Google Gemini API Key..."
-                                            value={userApiKey}
-                                            onChange={(e) => setUserApiKey(e.target.value)}
-                                            className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-100"
-                                        />
-                                    </div>
-                                )}
-                            </div>
-                        </footer>
+  return (
+    <div className="flex flex-col p-8 bg-white/5 backdrop-blur-lg border border-white/10 rounded-3xl w-full max-w-2xl mx-auto shadow-2xl">
+      <div className="flex justify-between items-center text-sm font-medium text-gray-400 mb-8">
+        <span>Savol {currentIdx + 1} / {questions.length}</span>
+        <span>To'g'ri: <span className="text-emerald-400">{score}</span></span>
+      </div>
+      <h2 className="text-center text-gray-300 text-lg mb-8">Gapni to'ldirish uchun mos so'zni tanlang:</h2>
+      
+      <div className="mb-12 p-8 bg-black/30 rounded-2xl border border-white/10 text-center shadow-inner">
+        <p className="text-3xl font-medium text-white leading-relaxed">
+          {sentenceParts[0]}
+          <span className={`inline-block mx-2 px-6 py-1 border-b-4 border-indigo-500 ${feedback ? (feedback.isCorrect ? 'text-emerald-400 border-emerald-500' : 'text-red-400 border-red-500') : 'text-indigo-400'}`}>
+            {feedback ? feedback.selected : "____"}
+          </span>
+          {sentenceParts[1]}
+        </p>
+      </div>
 
-                    </div>
-                </div>
-            );
-        };
+      <div className="grid grid-cols-2 gap-4">
+        {currentQ.options.map((opt, i) => {
+          let btnClass = "py-4 px-4 rounded-xl border font-medium text-2xl transition-all text-center tracking-widest ";
+          if (feedback) {
+            if (opt === currentQ.answer) {
+              btnClass += "bg-emerald-500/20 border-emerald-500/50 text-emerald-200";
+            } else if (opt === feedback.selected && !feedback.isCorrect) {
+              btnClass += "bg-red-500/20 border-red-500/50 text-red-200";
+            } else {
+              btnClass += "bg-white/5 border-white/10 text-gray-400 opacity-50";
+            }
+          } else {
+            btnClass += "bg-white/5 border-white/10 text-gray-200 hover:bg-white/10 hover:border-white/30 hover:-translate-y-1";
+          }
+          return (
+            <button key={i} onClick={() => handleAnswer(opt)} className={btnClass} disabled={feedback !== null}>
+              {opt}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
 
-        const root = createRoot(document.getElementById('root'));
-        root.render(<ChineseLearningApp />);
-    </script>
-</body>
-</html>
+
+// ------ Main App ------
+
+export default function App() {
+  const [activeTab, setActiveTab] = useState('Lug\'at');
+  
+  const tabs = ['Lug\'at', 'Lug\'at testi', 'Muloqot', 'Grammatika', 'Grammatika testi', 'So\'zlarni to\'ldirish'];
+
+  return (
+    <div className="min-h-screen bg-slate-900 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-indigo-900 via-slate-900 to-black font-sans text-slate-100 flex flex-col selection:bg-indigo-500/30">
+      
+      {/* Header */}
+      <header className="w-full pt-10 pb-6 px-6 flex flex-col items-center justify-center border-b border-white/5 bg-black/20 backdrop-blur-xl sticky top-0 z-50">
+        <h1 className="text-3xl md:text-5xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-indigo-300 to-purple-300 mb-3 tracking-wide text-center">
+          第18课：我学会了包饺子
+        </h1>
+        <h2 className="text-sm md:text-base font-medium text-indigo-200/80 uppercase tracking-[0.2em] text-center">
+          Dilfuza Kāng lǎo shī bilan xitoy tilini o'rganmiz
+        </h2>
+        
+        {/* Navigation Tabs */}
+        <div className="flex flex-wrap justify-center gap-2 mt-8">
+          {tabs.map((tab) => (
+            <button
+              key={tab}
+              onClick={() => setActiveTab(tab)}
+              className={`px-5 py-2 rounded-full text-sm font-medium transition-all duration-300 ${
+                activeTab === tab 
+                ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/30 border border-indigo-500' 
+                : 'bg-white/5 text-gray-400 hover:bg-white/10 hover:text-white border border-transparent'
+              }`}
+            >
+              {tab}
+            </button>
+          ))}
+        </div>
+      </header>
+
+      {/* Main Content Area */}
+      <main className="flex-grow w-full max-w-7xl mx-auto p-6 md:p-12">
+        {activeTab === 'Lug\'at' && <TabFlashcards />}
+        {activeTab === 'Lug\'at testi' && <TabVocabTest />}
+        {activeTab === 'Muloqot' && <TabDialogues />}
+        {activeTab === 'Grammatika' && <TabGrammar />}
+        {activeTab === 'Grammatika testi' && <TabGrammarTest />}
+        {activeTab === 'So\'zlarni to\'ldirish' && <TabFillBlanks />}
+      </main>
+
+      {/* Footer */}
+      <footer className="w-full py-8 text-center bg-black/40 border-t border-white/5 backdrop-blur-md">
+        <p className="text-gray-400 text-sm tracking-widest font-medium">HSK 3 NEW3.0 - Lesson 18</p>
+        <p className="text-gray-500 text-xs mt-2">&copy; 2026 Dilfuza Kāng lǎo shī (telegram@diffila)</p>
+      </footer>
+    </div>
+  );
+}
