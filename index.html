@@ -1,667 +1,713 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { Volume2, CheckCircle, XCircle, ArrowRight, RefreshCcw, ChevronDown, ChevronUp, BookOpen, Check, PlayCircle } from 'lucide-react';
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HSK3 Lesson 18 - Dilfuza Kāng lǎo shī</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 React 和 ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <!-- 引入 Babel 以在浏览器中编译 JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- 修复补丁：强制 Babel 使用经典的 React 运行时 (React.createElement)，避免产生 import 报错 -->
+    <script>
+        Babel.registerPreset('react-classic', {
+            presets: [
+                [Babel.availablePresets['react'], { runtime: 'classic' }]
+            ]
+        });
+    </script>
+</head>
+<body class="bg-slate-900 text-slate-100">
+    <div id="root"></div>
 
-const SPEAK = (text) => {
-  if ('speechSynthesis' in window) {
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = 'zh-CN';
-    utterance.rate = 0.9;
-    window.speechSynthesis.speak(utterance);
-  }
-};
+    <!-- 移除 data-type="module"，并使用自定义的 react-classic 预设 -->
+    <script type="text/babel" data-presets="react-classic">
+        const { useState, useEffect } = React;
 
-const VOCAB_DATA = [
-  { hanzi: "怎样", pinyin: "zěnyàng", uz: "qanday", ru: "как", en: "how" },
-  { hanzi: "过节", pinyin: "guòjié", uz: "bayramni nishonlash", ru: "праздновать праздник", en: "celebrate a festival" },
-  { hanzi: "节", pinyin: "jié", uz: "bayram", ru: "праздник", en: "festival" },
-  { hanzi: "节日", pinyin: "jiérì", uz: "bayram / ayyom", ru: "праздник", en: "festival" },
-  { hanzi: "联欢", pinyin: "liánhuān", uz: "uchrashuv / ziyofat", ru: "собираться вместе", en: "get-together" },
-  { hanzi: "大概", pinyin: "dàgài", uz: "taxminan / ehtimol", ru: "примерно / вероятно", en: "roughly / probably" },
-  { hanzi: "春节", pinyin: "Chūnjié", uz: "Bahor bayrami", ru: "Праздник весны", en: "Spring Festival" },
-  { hanzi: "阿姨", pinyin: "āyí", uz: "xola", ru: "тётя", en: "aunt" },
-  { hanzi: "叔叔", pinyin: "shūshu", uz: "amaki", ru: "дядя", en: "uncle" },
-  { hanzi: "收", pinyin: "shōu", uz: "qabul qilmoq", ru: "получать / принимать", en: "accept" },
-  { hanzi: "总", pinyin: "zǒng", uz: "har doim", ru: "всегда", en: "always" },
-  { hanzi: "起", pinyin: "qǐ", uz: "boshlab", ru: "начинать / с (какого-то времени)", en: "used after a verb" },
-  { hanzi: "见面", pinyin: "jiànmiàn", uz: "ko'rishmoq", ru: "встречаться", en: "meet" },
-  { hanzi: "矿泉水", pinyin: "kuàngquánshuǐ", uz: "mineral suv", ru: "минеральная вода", en: "mineral water" },
-  { hanzi: "刚刚", pinyin: "gānggāng", uz: "hozirgina", ru: "только что", en: "just now" },
-  { hanzi: "出发", pinyin: "chūfā", uz: "yo'lga chiqmoq", ru: "отправляться", en: "depart" },
-  { hanzi: "不久", pinyin: "bùjiǔ", uz: "yaqinda / tez orada", ru: "скоро / недавно", en: "soon" },
-  { hanzi: "发生", pinyin: "fāshēng", uz: "sodir bo'lmoq", ru: "происходить", en: "happen" },
-  { hanzi: "刚", pinyin: "gāng", uz: "endigina", ru: "только", en: "just" },
-  { hanzi: "只要", pinyin: "zhǐyào", uz: "modomiki / sharti bilan", ru: "если только / при условии", en: "as long as" },
-  { hanzi: "学期", pinyin: "xuéqī", uz: "semestr", ru: "семестр", en: "semester" },
-  { hanzi: "毕业", pinyin: "bìyè", uz: "bitirmoq (o'qishni)", ru: "окончить (учебное заведение)", en: "graduate" },
-  { hanzi: "出生", pinyin: "chūshēng", uz: "tug'ilmoq", ru: "родиться", en: "be born" },
-  { hanzi: "完成", pinyin: "wánchéng", uz: "tugatmoq / bajarmoq", ru: "завершать", en: "complete; finish" },
-  { hanzi: "过去", pinyin: "guòqu", uz: "o'tmish / o'tgan", ru: "прошлое", en: "past" },
-  { hanzi: "目标", pinyin: "mùbiāo", uz: "maqsad", ru: "цель", en: "goal" },
-  { hanzi: "懂得", pinyin: "dǒngde", uz: "tushunmoq / bilmoq", ru: "понимать", en: "understand; know" },
-  { hanzi: "发展", pinyin: "fāzhǎn", uz: "rivojlanmoq", ru: "развиваться", en: "develop" },
-  { hanzi: "坚持", pinyin: "jiānchí", uz: "qat'iy turmoq / davom ettirmoq", ru: "настаивать / упорствовать", en: "persevere in" }
-];
+        // --- 图标组件 (替代 lucide-react) ---
+        const Volume2 = ({size=24, className=""}) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>
+        );
+        const CheckCircle = ({size=24, className=""}) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+        );
+        const RefreshCcw = ({size=24, className=""}) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="1 4 1 10 7 10"></polyline><polyline points="23 20 23 14 17 14"></polyline><path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10M23 14l-4.64 4.36A9 9 0 0 1 3.51 15"></path></svg>
+        );
+        const ChevronDown = ({size=24, className=""}) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="6 9 12 15 18 9"></polyline></svg>
+        );
+        const ChevronUp = ({size=24, className=""}) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="18 15 12 9 6 15"></polyline></svg>
+        );
+        const BookOpen = ({size=24, className=""}) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+        );
+        const PlayCircle = ({size=24, className=""}) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"></circle><polygon points="10 8 16 12 10 16 10 8"></polygon></svg>
+        );
 
-const DIALOGUES = [
-  {
-    title: "Text 1: 在飞机上，白家月和李文在聊天儿",
-    lines: [
-      { speaker: "白家月", hanzi: "我要在中国过年，真开心。", pinyin: "Wǒ yào zài Zhōngguó guònián, zhēn kāixīn.", uz: "Xitoyda Yangi yilni nishonlayman, juda xursandman!", ru: "Я буду праздновать Новый год в Китае, я так рада!", en: "I'm going to celebrate Chinese New Year in China, I'm so happy!" },
-      { speaker: "李文", hanzi: "第一次请外国朋友来家里过春节，我也很高兴。", pinyin: "Dì yī cì qǐng wàiguó péngyou lái jiālǐ guò Chūnjié, wǒ yě hěn gāoxìng.", uz: "Birinchi marta chet ellik do'stimni bahor bayramida uyga taklif qilyapman, men ham juda xursandman.", ru: "Впервые приглашаю иностранного друга домой на Праздник весны, я тоже очень рад.", en: "First time inviting a foreign friend home for Spring Festival, I'm also very happy." },
-      { speaker: "白家月", hanzi: "你们怎样过节？", pinyin: "Nǐmen zěnyàng guòjié?", uz: "Bayramni qanday nishonlaysizlar?", ru: "Как вы празднуете?", en: "How do you celebrate the festival?" },
-      { speaker: "李文", hanzi: "春节是中国最重要的节日，我们一般会回家，跟家人一起过。", pinyin: "Chūnjié shì Zhōngguó zuì zhòngyào de jiérì, wǒmen yìbān huì huíjiā, gēn jiārén yìqǐ guò.", uz: "Bahor bayrami Xitoydagi eng muhim bayramdir, biz odatda uyga qaytamiz va uni oilamiz bilan nishonlaymiz.", ru: "Праздник весны - самый важный праздник в Китае. Мы обычно едем домой и празднуем с семьей.", en: "Spring Festival is the most important festival in China. We usually go home and celebrate with our family." },
-      { speaker: "白家月", hanzi: "那你跟家人会一起做什么？", pinyin: "Nà nǐ gēn jiārén huì yìqǐ zuò shénme?", uz: "Unda oilangiz bilan birga nima qilasizlar?", ru: "Что же вы будете делать вместе с семьей?", en: "Then what will you do together with your family?" },
-      { speaker: "李文", hanzi: "我们家会一边包饺子，一边看春节联欢晚会，一直到十二点以后才睡觉。", pinyin: "Wǒmen jiā huì yìbiān bāo jiǎozi, yìbiān kàn Chūnjié liánhuān wǎnhuì, yìzhí dào shí'èr diǎn yǐhòu cái shuìjiào.", uz: "Bizning oilamiz chuchvara tugadi va ayni paytda bahor bayrami galakonsertini tomosha qiladi, soat 12 dan keyin uxlaymiz.", ru: "Наша семья будет лепить пельмени и смотреть новогодний гала-концерт, и мы ляжем спать только после 12 часов.", en: "Our family will make dumplings while watching the Spring Festival Gala, and we won't go to sleep until after 12 o'clock." },
-      { speaker: "白家月", hanzi: "听起来很有意思。春节放几天假？", pinyin: "Tīng qǐlái hěn yǒu yìsi. Chūnjié fàng jǐ tiān jià?", uz: "Juda qiziqarli eshitilyapti. Bahor bayramida necha kun dam olinadi?", ru: "Звучит очень интересно. Сколько выходных на Праздник весны?", en: "Sounds very interesting. How many days off for the Spring Festival?" },
-      { speaker: "李文", hanzi: "大概七八天。", pinyin: "Dàgài qī bā tiān.", uz: "Taxminan yetti-sakkiz kun.", ru: "Примерно семь-восемь дней.", en: "Probably seven or eight days." }
-    ]
-  },
-  {
-    title: "Text 2: 在李文家，白家月给李文的父母拜年",
-    lines: [
-      { speaker: "白家月", hanzi: "张阿姨，李叔叔。过年好！这是我准备的礼物，请收下。", pinyin: "Zhāng āyí, Lǐ shūshu. Guònián hǎo! Zhè shì wǒ zhǔnbèi de lǐwù, qǐng shōuxià.", uz: "Chjan xola, Li amaki. Yangi yilingiz bilan! Bu men tayyorlagan sovg'a, iltimos, qabul qiling.", ru: "Тётя Чжан, дядя Ли. С Новым годом! Это подарок, который я приготовила, пожалуйста, примите.", en: "Aunt Zhang, Uncle Li. Happy New Year! This is the gift I prepared, please accept it." },
-      { speaker: "李叔叔", hanzi: "谢谢家月，你太客气了！", pinyin: "Xièxie Jiāyuè, nǐ tài kèqi le!", uz: "Rahmat Jiayue, juda xushmuomalasiz!", ru: "Спасибо, Цзяюэ, ты слишком вежлива!", en: "Thank you Jiayue, you are too polite!" },
-      { speaker: "张阿姨", hanzi: "总听小文说起你，今天终于有机会见面了。", pinyin: "Zǒng tīng Xiǎowén shuō qǐ nǐ, jīntiān zhōngyú yǒu jīhuì jiànmiàn le.", uz: "Syaoven doim siz haqingizda gapirib berardi, nihoyat bugun ko'rishish nasib etdi.", ru: "Сяовэнь всегда рассказывал о тебе, сегодня наконец-то выпал шанс встретиться.", en: "Xiaowen always talks about you, today we finally have a chance to meet." },
-      { speaker: "白家月", hanzi: "谢谢您和叔叔请我来家里做客。", pinyin: "Xièxie nín hé shūshu qǐng wǒ lái jiālǐ zuòkè.", uz: "Sizga va amakiga meni uyingizga mehmon qilib chaqirganingiz uchun rahmat.", ru: "Спасибо вам и дяде за то, что пригласили меня в гости.", en: "Thank you and Uncle for inviting me to be a guest at your home." },
-      { speaker: "李叔叔", hanzi: "桌子上有饮料，还有矿泉水，你想喝什么就自己拿。", pinyin: "Zhuōzi shàng yǒu yǐnliào, hái yǒu kuàngquánshuǐ, nǐ xiǎng hē shénme jiù zìjǐ ná.", uz: "Stolda ichimliklar va mineral suv bor, nimani xohlasangiz o'zingiz olavering.", ru: "На столе напитки, а также минеральная вода, бери сама, что хочешь выпить.", en: "There are drinks on the table, and mineral water. You can take whatever you want to drink." },
-      { speaker: "张阿姨", hanzi: "你先坐着看会儿电视，饺子很快就包好了。", pinyin: "Nǐ xiān zuò zhe kàn huìr diànshì, jiǎozi hěn kuài jiù bāo hǎo le.", uz: "Siz o'tirib televizor ko'rib turing, chuchvaralar tez orada tayyor bo'ladi.", ru: "Посиди пока, посмотри телевизор, пельмени скоро будут готовы.", en: "You sit and watch TV for a while, the dumplings will be ready soon." },
-      { speaker: "白家月", hanzi: "我刚刚看视频学会了包饺子，我跟你们一起包吧。", pinyin: "Wǒ gānggāng kàn shìpín xuéhuì le bāo jiǎozi, wǒ gēn nǐmen yìqǐ bāo ba.", uz: "Men hozirgina video ko'rib chuchvara tugishni o'rgandim, kelinglar, men ham sizlar bilan tugaman.", ru: "Я только что посмотрела видео и научилась лепить пельмени, давайте я буду лепить вместе с вами.", en: "I just watched a video and learned how to make dumplings, let me make them with you." }
-    ]
-  },
-  {
-    title: "Text 3: 在李文家，李文妈妈和白家月在聊天儿",
-    lines: [
-      { speaker: "白家月", hanzi: "这张照片是李文出国前照的吗？", pinyin: "Zhè zhāng zhàopiàn shì Lǐ Wén chūguó qián zhào de ma?", uz: "Bu surat Li Ven chet elga ketishidan oldin olinganmi?", ru: "Эта фотография сделана до того, как Ли Вэнь уехал за границу?", en: "Was this photo taken before Li Wen went abroad?" },
-      { speaker: "张阿姨", hanzi: "对，这是他从北京出发时，我们全家在机场照的。", pinyin: "Duì, zhè shì tā cóng Běijīng chūfā shí, wǒmen quánjiā zài jīchǎng zhào de.", uz: "Ha, bu surat u Pekindan yo'lga chiqayotganida, butun oilamiz bilan aeroportda olingan.", ru: "Да, мы сфотографировались всей семьей в аэропорту, когда он отправлялся из Пекина.", en: "Yes, it was taken by our whole family at the airport when he departed from Beijing." },
-      { speaker: "白家月", hanzi: "那是三四年前吧？", pinyin: "Nà shì sān sì nián qián ba?", uz: "Bu uch-to'rt yil oldin bo'lgan, shundaymi?", ru: "Это было три или четыре года назад, верно?", en: "That was three or four years ago, right?" },
-      { speaker: "张阿姨", hanzi: "是啊，时间过得真快，好像是不久前发生的一样。", pinyin: "Shì a, shíjiān guò de zhēn kuài, hǎoxiàng shì bùjiǔ qián fāshēng de yíyàng.", uz: "Shunday, vaqt juda tez o'tyapti, xuddi yaqinda sodir bo'lgandek.", ru: "Да, время летит так быстро, кажется, что это случилось совсем недавно.", en: "Yes, time flies so fast, it seems like it happened not long ago." },
-      { speaker: "白家月", hanzi: "您一定特别想李文吧？", pinyin: "Nín yídìng tèbié xiǎng Lǐ Wén ba?", uz: "Li Venni juda sog'insangiz kerak, to'g'rimi?", ru: "Вы, должно быть, очень скучаете по Ли Вэню?", en: "You must miss Li Wen very much, right?" },
-      { speaker: "张阿姨", hanzi: "他刚离开家时，我很不习惯，只要几天不跟他视频，就很想他。", pinyin: "Tā gāng líkāi jiā shí, wǒ hěn bù xíguàn, zhǐyào jǐ tiān bù gēn tā shìpín, jiù hěn xiǎng tā.", uz: "U uydan yangi ketganida men umuman o'rgana olmadim, faqat bir necha kun u bilan video orqali gaplashmasam, uni juda sog'inardim.", ru: "Когда он только уехал из дома, мне было очень непривычно, если мы не общались по видео несколько дней, я очень скучала по нему.", en: "When he first left home, I was not used to it. As long as I didn't video chat with him for a few days, I would miss him a lot." },
-      { speaker: "白家月", hanzi: "还有最后一个学期就要毕业了，他很快就会回来了。", pinyin: "Hái yǒu zuìhòu yí ge xuéqī jiù yào bìyè le, tā hěn kuài jiù huì huílái le.", uz: "Bitirishgacha faqat oxirgi semestr qoldi, u tez orada qaytib keladi.", ru: "До окончания остался всего один семестр, он скоро вернется.", en: "There is only one semester left before graduation, he will come back soon." }
-    ]
-  },
-  {
-    title: "Text 4: 在家里，白家月在写日记",
-    lines: [
-      { speaker: "白家月", hanzi: "这次来中国，我最高兴的是认识了李文的父母。他们给我看了李文出生时的照片，还给我讲了很多他过去的故事。李文高中的时候想学医，从那时起就努力学习。高三的时候，因为成绩特别好，他得到了出国留学的机会。在他身上，我懂得了，只要一直坚持，就能完成自己的目标。我相信，他以后一定会发展得更好。", pinyin: "Zhè cì lái Zhōngguó, wǒ zuì gāoxìng de shì rènshi le Lǐ Wén de fùmǔ. Tāmen gěi wǒ kàn le Lǐ Wén chūshēng shí de zhàopiàn, hái gěi wǒ jiǎng le hěn duō tā guòqù de gùshi. Lǐ Wén gāozhōng de shíhou xiǎng xuéyī, cóng nà shí qǐ jiù nǔlì xuéxí. Gāosān de shíhou, yīnwèi chéngjì tèbié hǎo, tā dédào le chūguó liúxué de jīhuì. Zài tā shēnshang, wǒ dǒngde le, zhǐyào yìzhí jiānchí, jiù néng wánchéng zìjǐ de mùbiāo. Wǒ xiāngxìn, tā yǐhòu yídìng huì fāzhǎn de gèng hǎo.", uz: "Bu safar Xitoyga kelib, men Li Venning ota-onasi bilan tanishganimdan juda xursandman. Ular menga Li Venning tug'ilgandagi suratlarini ko'rsatishdi va uning o'tmishdagi voqealarini so'zlab berishdi. Li Ven yuqori sinfda o'qiyotganida tibbiyotni o'rganishni xohlagan, o'shandan beri u astoydil o'qigan. Yuqori sinfning uchinchi yilida uning baholari juda yaxshi bo'lgani uchun chet elda o'qish imkoniyatiga ega bo'lgan. Undan men shuni tushunib yetdimki, har doim qat'iyatli bo'lsangiz, maqsadlaringizga erisha olasiz. Men uning kelajakda yanada yaxshiroq rivojlanishiga ishonaman.", ru: "Приехав в Китай в этот раз, я больше всего рада знакомству с родителями Ли Вэня. Они показали мне фотографии Ли Вэня при рождении и рассказали много историй из его прошлого. В старшей школе Ли Вэнь хотел изучать медицину и с тех пор усердно учился. В выпускном классе благодаря отличным оценкам он получил возможность учиться за границей. На его примере я поняла, что если постоянно упорствовать, то можно достичь своей цели. Я верю, что в будущем он будет развиваться еще лучше.", en: "Coming to China this time, I am happiest to have met Li Wen's parents. They showed me photos of Li Wen when he was born and told me many stories about his past. Li Wen wanted to study medicine in high school, and he studied hard from then on. In his senior year of high school, because of his excellent grades, he got the opportunity to study abroad. From him, I learned that as long as you persevere, you can complete your goals. I believe he will definitely develop even better in the future." }
-    ]
-  }
-];
-
-const GRAMMAR_DATA = [
-  {
-    title: "1. 概数表达法 (Approximate Numbers)",
-    uz_title: "Taxminiy raqamlarni ifodalash",
-    explanation: "汉语中相邻的两个数字连用，表示不确定的数量。In Chinese, two adjacent numbers used together indicate an approximate quantity.",
-    examples: [
-      { hanzi: "春节大概放七八天假。", pinyin: "Chūnjié dàgài fàng qī bā tiān jià.", uz: "Bahor bayramida taxminan yetti-sakkiz kun dam olinadi." },
-      { hanzi: "教室里来了五六个学生。", pinyin: "Jiàoshì lǐ lái le wǔ liù ge xuéshēng.", uz: "Sinfga besh-oltita talaba keldi." },
-      { hanzi: "这些照片是三四年前照的吧？", pinyin: "Zhèxiē zhàopiàn shì sān sì nián qián zhào de ba?", uz: "Bu suratlar uch-to'rt yil oldin olinganmi?" }
-    ]
-  },
-  {
-    title: "2. “刚才”和“刚刚” (Comparison)",
-    uz_title: "“刚才” va “刚刚” farqi",
-    explanation: "刚才 (time noun): refers to the immediate past, usually just a few minutes ago. 刚刚 (time adverb): happened not long ago from the speaker's perspective (could be minutes or months).",
-    examples: [
-      { hanzi: "刚才的电话是我妈妈打来的。", pinyin: "Gāngcái de diànhuà shì wǒ māma dǎ lái de.", uz: "Hozirgi qo'ng'iroqni onam qildilar." },
-      { hanzi: "我刚刚看视频学会了包饺子。", pinyin: "Wǒ gānggāng kàn shìpín xuéhuì le bāo jiǎozi.", uz: "Men hozirgina video ko'rib, chuchvara tugishni o'rgandim." },
-      { hanzi: "他刚刚来北京两个月。", pinyin: "Tā gānggāng lái Běijīng liǎng ge yuè.", uz: "U Pekinga kelganiga endigina ikki oy bo'ldi." }
-    ]
-  },
-  {
-    title: "3. 条件复句“只要……，就……”",
-    uz_title: "Shartli ergash gap “只要……，就……”",
-    explanation: "只要 introduces a sufficient condition that guarantees the result following 就. (As long as... then...)",
-    examples: [
-      { hanzi: "我只要几天不跟他视频，就很想他。", pinyin: "Wǒ zhǐyào jǐ tiān bù gēn tā shìpín, jiù hěn xiǎng tā.", uz: "Men faqat bir necha kun u bilan video orqali gaplashmasam, uni juda sog'inaman." },
-      { hanzi: "只要你同意，我们就这么决定了。", pinyin: "Zhǐyào nǐ tóngyì, wǒmen jiù zhème juédìng le.", uz: "Modomiki siz rozi ekansiz, biz shunday qaror qildik." },
-      { hanzi: "只要你坚持每天早睡，身体就一定会好起来。", pinyin: "Zhǐyào nǐ jiānchí měitiān zǎo shuì, shēntǐ jiù yídìng huì hǎo qǐlái.", uz: "Har kuni erta uxlashni kanda qilmasangiz, sog'ligingiz albatta yaxshilanadi." }
-    ]
-  },
-  {
-    title: "4. 固定格式“从……起”",
-    uz_title: "“从……起” qat'iy qolip",
-    explanation: "从……起 means 'Starting from...'. It is often used to indicate time.",
-    examples: [
-      { hanzi: "他从那时起就努力学习。", pinyin: "Tā cóng nà shí qǐ jiù nǔlì xuéxí.", uz: "U o'shandan beri astoydil o'qiydi." },
-      { hanzi: "从那天起，我们就变成了好朋友。", pinyin: "Cóng nà tiān qǐ, wǒmen jiù biànchéng le hǎo péngyǒu.", uz: "O'sha kundan boshlab biz yaxshi do'st bo'lib qoldik." },
-      { hanzi: "从那次旅游起，我对中国文化更有兴趣了。", pinyin: "Cóng nà cì lǚyóu qǐ, wǒ duì Zhōngguó wénhuà gèng yǒu xìngqù le.", uz: "O'sha sayohatdan boshlab, men Xitoy madaniyatiga ko'proq qiziqib qoldim." }
-    ]
-  }
-];
-
-const GRAMMAR_TEST_DATA = [
-  { question: "他刚离开家时，很不习惯，（  ）几天不跟父母视频，（  ）很想他们。", options: ["只有...才...", "只要...就...", "虽然...但是...", "因为...所以..."], answer: "只要...就..." },
-  { question: "我（  ）看过一遍，不想再看了。", options: ["刚才", "刚刚", "过去", "起"], answer: "刚才" },
-  { question: "我们（  ）那天（  ），就变成了好朋友。", options: ["从...起...", "在...起...", "只要...就...", "因为...所以..."], answer: "从...起..." },
-  { question: "这些照片是（  ）年前照的吧？", options: ["三四", "三和四", "三四的", "三或四"], answer: "三四" },
-  { question: "（  ）你努力学习，一定能得到好成绩。", options: ["只有", "只要", "大概", "刚"], answer: "只要" },
-  { question: "我不是（  ）开始学习中文的，我已经学了一年了。", options: ["刚刚", "刚才", "总是", "过去"], answer: "刚刚" }
-];
-
-const FILL_BLANKS_DATA = [
-  { sentence: "我来中国几个月，还没在中国（  ）春节。", options: ["过", "刚", "总", "收"], answer: "过" },
-  { sentence: "这是我给您准备的小礼物，请您（  ）下。", options: ["收", "起", "刚刚", "完成"], answer: "收" },
-  { sentence: "过年的时候，小孩子（  ）会收到大人给的红包。", options: ["总", "大概", "刚刚", "懂得"], answer: "总" },
-  { sentence: "从上个月（  ），妈妈就开始为春节做准备了。", options: ["起", "发生", "发展", "刚"], answer: "起" },
-  { sentence: "春节的时候只要有时间，一定要跟朋友们（  ）。", options: ["见面", "过节", "出发", "目标"], answer: "见面" },
-  { sentence: "你想（  ）过今年的春节？", options: ["怎样", "坚持", "目标", "大概"], answer: "怎样" },
-  { sentence: "这一年（  ）了很多开心的事。", options: ["发生", "出发", "懂得", "坚持"], answer: "发生" },
-  { sentence: "我回家住（  ）三四天，然后出去旅游。", options: ["大概", "不久", "目标", "坚持"], answer: "大概" },
-  { sentence: "我一定要（  ）到12点，新的一年开始以后再睡觉。", options: ["坚持", "完成", "发展", "发生"], answer: "坚持" },
-  { sentence: "新年就要到了，可是今年的目标还没（  ）呢。", options: ["完成", "懂得", "联欢", "毕业"], answer: "完成" },
-  { sentence: "我们家会一边看（  ）晚会，一边吃饺子。", options: ["联欢", "节日", "学期", "过去"], answer: "联欢" },
-  { sentence: "弟弟（  ）在2015年。", options: ["出生", "毕业", "发生", "出发"], answer: "出生" },
-  { sentence: "只要你（  ）怎么照顾自己，妈妈就放心了。", options: ["懂得", "坚持", "收", "目标"], answer: "懂得" },
-  { sentence: "这个城市的经济（  ）得很快。", options: ["发展", "坚持", "过去", "不久"], answer: "发展" },
-  { sentence: "你们大学每个（  ）有几个月？", options: ["学期", "节日", "大概", "阿姨"], answer: "学期" },
-  { sentence: "明年春天我哥哥就大学（  ）了。", options: ["毕业", "出生", "发生", "出发"], answer: "毕业" },
-  { sentence: "别忘了买几瓶（  ）带着路上喝。", options: ["矿泉水", "联欢", "春节", "叔叔"], answer: "矿泉水" },
-  { sentence: "他（  ）来北京两个月，还不太习惯这里的生活。", options: ["刚刚", "怎样", "总是", "过去"], answer: "刚刚" }
-];
-
-const shuffle = (array) => {
-  let currentIndex = array.length, randomIndex;
-  while (currentIndex !== 0) {
-    randomIndex = Math.floor(Math.random() * currentIndex);
-    currentIndex--;
-    [array[currentIndex], array[randomIndex]] = [array[randomIndex], array[currentIndex]];
-  }
-  return array;
-};
-
-// ------ Tabs Components ------
-
-const TabFlashcards = () => {
-  const [index, setIndex] = useState(0);
-  const [isFlipped, setIsFlipped] = useState(false);
-  const word = VOCAB_DATA[index];
-
-  const nextWord = () => {
-    setIndex((prev) => (prev + 1) % VOCAB_DATA.length);
-    setIsFlipped(false);
-  };
-  const prevWord = () => {
-    setIndex((prev) => (prev - 1 + VOCAB_DATA.length) % VOCAB_DATA.length);
-    setIsFlipped(false);
-  };
-
-  return (
-    <div className="flex flex-col items-center p-6 bg-white/5 backdrop-blur-lg border border-white/10 rounded-3xl shadow-2xl w-full max-w-md mx-auto">
-      <div className="flex items-center gap-4 mb-6">
-        <span className="text-gray-400 text-sm font-medium tracking-widest">{index + 1} / {VOCAB_DATA.length}</span>
-      </div>
-
-      {/* Flip Card Container */}
-      <div className="w-full h-[22rem] relative group [perspective:1000px] mb-8">
-        <div 
-          className={`w-full h-full relative transition-all duration-500 [transform-style:preserve-3d] cursor-pointer ${isFlipped ? '[transform:rotateY(180deg)]' : ''}`}
-          onClick={() => setIsFlipped(!isFlipped)}
-        >
-          {/* Front side (Hanzi only) */}
-          <div className="absolute inset-0 w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-indigo-500/20 to-purple-500/20 rounded-3xl border border-indigo-400/30 shadow-inner [backface-visibility:hidden]">
-            <button 
-              onClick={(e) => { e.stopPropagation(); SPEAK(word.hanzi); }} 
-              className="absolute top-4 right-4 p-3 bg-white/10 rounded-full hover:bg-white/20 transition-all z-10"
-            >
-              <Volume2 className="text-indigo-200" size={24} />
-            </button>
-            <h1 className="text-8xl md:text-9xl font-medium text-white tracking-widest drop-shadow-lg">{word.hanzi}</h1>
-            <p className="absolute bottom-6 text-indigo-300/60 text-sm font-medium tracking-widest uppercase">Aylantirish uchun bosing</p>
-          </div>
-
-          {/* Back side (Pinyin & Translations) */}
-          <div className="absolute inset-0 w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-purple-500/20 to-indigo-500/20 rounded-3xl border border-purple-400/30 shadow-inner [backface-visibility:hidden] [transform:rotateY(180deg)] p-6 text-center">
-            <button 
-              onClick={(e) => { e.stopPropagation(); SPEAK(word.hanzi); }} 
-              className="absolute top-4 right-4 p-3 bg-white/10 rounded-full hover:bg-white/20 transition-all z-10"
-            >
-              <Volume2 className="text-indigo-200" size={24} />
-            </button>
-            <h2 className="text-4xl text-indigo-200 font-medium tracking-widest mb-6">{word.pinyin}</h2>
-            <div className="flex flex-col gap-3 w-full max-w-[90%]">
-              <div className="bg-black/30 rounded-xl p-3 border border-white/5 flex items-center">
-                <span className="text-xs text-indigo-400 font-bold mr-3 w-8 text-right uppercase">UZ:</span>
-                <span className="text-white text-base font-medium text-left">{word.uz}</span>
-              </div>
-              <div className="bg-black/30 rounded-xl p-3 border border-white/5 flex items-center">
-                <span className="text-xs text-blue-400 font-bold mr-3 w-8 text-right uppercase">RU:</span>
-                <span className="text-white text-base font-medium text-left">{word.ru}</span>
-              </div>
-              <div className="bg-black/30 rounded-xl p-3 border border-white/5 flex items-center">
-                <span className="text-xs text-emerald-400 font-bold mr-3 w-8 text-right uppercase">EN:</span>
-                <span className="text-white text-base font-medium text-left">{word.en}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="flex justify-between w-full gap-4">
-        <button onClick={prevWord} className="flex-1 py-4 bg-gray-700/50 hover:bg-gray-600/50 rounded-xl text-white font-medium transition-all">Oldingisi</button>
-        <button onClick={nextWord} className="flex-1 py-4 bg-indigo-600 hover:bg-indigo-500 rounded-xl text-white font-medium transition-all shadow-lg shadow-indigo-600/30">Keyingisi</button>
-      </div>
-    </div>
-  );
-};
-
-const TabVocabTest = () => {
-  const [questions, setQuestions] = useState([]);
-  const [currentIdx, setCurrentIdx] = useState(0);
-  const [score, setScore] = useState(0);
-  const [isFinished, setIsFinished] = useState(false);
-  const [feedback, setFeedback] = useState(null);
-
-  useEffect(() => {
-    // Generate questions for ALL 29 words
-    let generated = [...VOCAB_DATA].map(word => {
-      let options = [word.uz];
-      let pool = VOCAB_DATA.filter(w => w.hanzi !== word.hanzi);
-      pool = shuffle(pool);
-      options.push(pool[0].uz, pool[1].uz, pool[2].uz);
-      return {
-        hanzi: word.hanzi,
-        answer: word.uz,
-        options: shuffle(options)
-      };
-    });
-    setQuestions(shuffle(generated));
-  }, []);
-
-  const handleAnswer = (opt) => {
-    if (feedback !== null) return;
-    const isCorrect = opt === questions[currentIdx].answer;
-    if (isCorrect) setScore(s => s + 1);
-    setFeedback({ selected: opt, isCorrect });
-
-    setTimeout(() => {
-      setFeedback(null);
-      if (currentIdx + 1 < questions.length) {
-        setCurrentIdx(c => c + 1);
-      } else {
-        setIsFinished(true);
-      }
-    }, 1200);
-  };
-
-  const restart = () => {
-    setQuestions(shuffle([...questions]));
-    setCurrentIdx(0);
-    setScore(0);
-    setIsFinished(false);
-  };
-
-  if (questions.length === 0) return null;
-
-  if (isFinished) {
-    return (
-      <div className="flex flex-col items-center p-8 bg-white/5 backdrop-blur-lg border border-white/10 rounded-3xl w-full max-w-lg mx-auto text-center">
-        <CheckCircle className="text-emerald-400 w-20 h-20 mb-6" />
-        <h2 className="text-3xl text-white font-bold mb-2">Test Yakunlandi!</h2>
-        <p className="text-xl text-indigo-200 mb-8">Natijangiz: {score} / {questions.length}</p>
-        <button onClick={restart} className="flex items-center gap-2 py-3 px-8 bg-indigo-600 hover:bg-indigo-500 rounded-full text-white font-medium transition-all shadow-lg">
-          <RefreshCcw size={20} /> Qaytadan boshlash
-        </button>
-      </div>
-    );
-  }
-
-  const currentQ = questions[currentIdx];
-
-  return (
-    <div className="flex flex-col p-6 bg-white/5 backdrop-blur-lg border border-white/10 rounded-3xl w-full max-w-lg mx-auto">
-      <div className="flex justify-between items-center text-sm font-medium text-gray-400 mb-8">
-        <span>Savol {currentIdx + 1} / {questions.length}</span>
-        <span>To'g'ri: <span className="text-emerald-400">{score}</span></span>
-      </div>
-      <h2 className="text-center text-gray-300 text-lg mb-6">To'g'ri tarjimani tanlang:</h2>
-      <div className="flex justify-center mb-10">
-        <h1 className="text-7xl font-bold text-white tracking-widest bg-white/10 px-10 py-6 rounded-2xl border border-white/10 shadow-inner">
-          {currentQ.hanzi}
-        </h1>
-      </div>
-      <div className="grid grid-cols-1 gap-4">
-        {currentQ.options.map((opt, i) => {
-          let btnClass = "py-4 px-6 rounded-xl border font-medium text-lg transition-all text-left w-full ";
-          if (feedback) {
-            if (opt === currentQ.answer) {
-              btnClass += "bg-emerald-500/20 border-emerald-500/50 text-emerald-200";
-            } else if (opt === feedback.selected && !feedback.isCorrect) {
-              btnClass += "bg-red-500/20 border-red-500/50 text-red-200";
-            } else {
-              btnClass += "bg-white/5 border-white/10 text-gray-400 opacity-50";
+        // --- 核心逻辑与数据 ---
+        const SPEAK = (text) => {
+            if ('speechSynthesis' in window) {
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'zh-CN';
+                utterance.rate = 0.9;
+                window.speechSynthesis.speak(utterance);
             }
-          } else {
-            btnClass += "bg-white/5 border-white/10 text-gray-200 hover:bg-white/10 hover:border-white/30";
-          }
-          return (
-            <button key={i} onClick={() => handleAnswer(opt)} className={btnClass} disabled={feedback !== null}>
-              {opt}
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-};
+        };
 
-const TabDialogues = () => {
-  return (
-    <div className="flex flex-col gap-8 w-full max-w-4xl mx-auto">
-      {DIALOGUES.map((dialogue, idx) => (
-        <div key={idx} className="bg-white/5 backdrop-blur-md border border-white/10 rounded-3xl overflow-hidden shadow-2xl">
-          <div className="bg-indigo-900/40 p-4 border-b border-white/10 flex items-center">
-            <BookOpen className="text-indigo-400 mr-3" />
-            <h2 className="text-xl font-medium text-white">{dialogue.title}</h2>
-          </div>
-          <div className="p-6 flex flex-col gap-6">
-            {dialogue.lines.map((line, lidx) => (
-              <DialogueLine key={lidx} line={line} />
-            ))}
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-};
+        const VOCAB_DATA = [
+            { hanzi: "怎样", pinyin: "zěnyàng", uz: "qanday", ru: "как", en: "how" },
+            { hanzi: "过节", pinyin: "guòjié", uz: "bayramni nishonlash", ru: "праздновать праздник", en: "celebrate a festival" },
+            { hanzi: "节", pinyin: "jié", uz: "bayram", ru: "праздник", en: "festival" },
+            { hanzi: "节日", pinyin: "jiérì", uz: "bayram / ayyom", ru: "праздник", en: "festival" },
+            { hanzi: "联欢", pinyin: "liánhuān", uz: "uchrashuv / ziyofat", ru: "собираться вместе", en: "get-together" },
+            { hanzi: "大概", pinyin: "dàgài", uz: "taxminan / ehtimol", ru: "примерно / вероятно", en: "roughly / probably" },
+            { hanzi: "春节", pinyin: "Chūnjié", uz: "Bahor bayrami", ru: "Праздник весны", en: "Spring Festival" },
+            { hanzi: "阿姨", pinyin: "āyí", uz: "xola", ru: "тётя", en: "aunt" },
+            { hanzi: "叔叔", pinyin: "shūshu", uz: "amaki", ru: "дядя", en: "uncle" },
+            { hanzi: "收", pinyin: "shōu", uz: "qabul qilmoq", ru: "получать / принимать", en: "accept" },
+            { hanzi: "总", pinyin: "zǒng", uz: "har doim", ru: "всегда", en: "always" },
+            { hanzi: "起", pinyin: "qǐ", uz: "boshlab", ru: "начинать / с (какого-то времени)", en: "used after a verb" },
+            { hanzi: "见面", pinyin: "jiànmiàn", uz: "ko'rishmoq", ru: "встречаться", en: "meet" },
+            { hanzi: "矿泉水", pinyin: "kuàngquánshuǐ", uz: "mineral suv", ru: "минеральная вода", en: "mineral water" },
+            { hanzi: "刚刚", pinyin: "gānggāng", uz: "hozirgina", ru: "только что", en: "just now" },
+            { hanzi: "出发", pinyin: "chūfā", uz: "yo'lga chiqmoq", ru: "отправляться", en: "depart" },
+            { hanzi: "不久", pinyin: "bùjiǔ", uz: "yaqinda / tez orada", ru: "скоро / недавно", en: "soon" },
+            { hanzi: "发生", pinyin: "fāshēng", uz: "sodir bo'lmoq", ru: "происходить", en: "happen" },
+            { hanzi: "刚", pinyin: "gāng", uz: "endigina", ru: "только", en: "just" },
+            { hanzi: "只要", pinyin: "zhǐyào", uz: "modomiki / sharti bilan", ru: "если только / при условии", en: "as long as" },
+            { hanzi: "学期", pinyin: "xuéqī", uz: "semestr", ru: "семестр", en: "semester" },
+            { hanzi: "毕业", pinyin: "bìyè", uz: "bitirmoq (o'qishni)", ru: "окончить (учебное заведение)", en: "graduate" },
+            { hanzi: "出生", pinyin: "chūshēng", uz: "tug'ilmoq", ru: "родиться", en: "be born" },
+            { hanzi: "完成", pinyin: "wánchéng", uz: "tugatmoq / bajarmoq", ru: "завершать", en: "complete; finish" },
+            { hanzi: "过去", pinyin: "guòqu", uz: "o'tmish / o'tgan", ru: "прошлое", en: "past" },
+            { hanzi: "目标", pinyin: "mùbiāo", uz: "maqsad", ru: "цель", en: "goal" },
+            { hanzi: "懂得", pinyin: "dǒngde", uz: "tushunmoq / bilmoq", ru: "понимать", en: "understand; know" },
+            { hanzi: "发展", pinyin: "fāzhǎn", uz: "rivojlanmoq", ru: "развиваться", en: "develop" },
+            { hanzi: "坚持", pinyin: "jiānchí", uz: "qat'iy turmoq / davom point ettirmoq", ru: "настаивать / упорствовать", en: "persevere in" }
+        ];
 
-const DialogueLine = ({ line }) => {
-  const [showTrans, setShowTrans] = useState(false);
-  return (
-    <div className="flex flex-col gap-2 p-4 bg-white/5 rounded-2xl border border-white/5 hover:border-white/10 transition-colors">
-      <div className="flex justify-between items-start">
-        <div>
-          <span className="text-sm text-indigo-400 font-semibold mb-1 block uppercase tracking-wider">{line.speaker}</span>
-          <p className="text-2xl text-white font-medium mb-1 leading-relaxed">{line.hanzi}</p>
-          <p className="text-lg text-gray-400 mb-3">{line.pinyin}</p>
-        </div>
-        <button onClick={() => SPEAK(line.hanzi)} className="p-2 text-indigo-300 hover:bg-white/10 rounded-full transition-colors flex-shrink-0">
-          <PlayCircle size={28} />
-        </button>
-      </div>
-      <div>
-        <button onClick={() => setShowTrans(!showTrans)} className="text-sm font-medium text-gray-500 hover:text-indigo-300 flex items-center gap-1 transition-colors">
-          {showTrans ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-          {showTrans ? "Tarjimalarni yashirish" : "Tarjimalarni ko'rsatish"}
-        </button>
-        {showTrans && (
-          <div className="mt-4 flex flex-col gap-3 p-4 bg-black/20 rounded-xl border border-white/5">
-            <p className="text-gray-300 text-sm"><span className="text-xs text-indigo-500 font-bold mr-2">UZ:</span> {line.uz}</p>
-            <p className="text-gray-300 text-sm"><span className="text-xs text-blue-500 font-bold mr-2">RU:</span> {line.ru}</p>
-            <p className="text-gray-300 text-sm"><span className="text-xs text-red-500 font-bold mr-2">EN:</span> {line.en}</p>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-};
-
-const TabGrammar = () => {
-  return (
-    <div className="w-full max-w-4xl mx-auto flex flex-col gap-6">
-      {GRAMMAR_DATA.map((gram, idx) => (
-        <div key={idx} className="bg-white/5 backdrop-blur-md border border-white/10 rounded-3xl p-6 shadow-xl">
-          <h2 className="text-2xl text-white font-medium mb-2">{gram.title}</h2>
-          <h3 className="text-indigo-400 font-medium mb-4">{gram.uz_title}</h3>
-          <p className="text-gray-300 text-base mb-6 bg-black/20 p-4 rounded-xl border border-white/5">{gram.explanation}</p>
-          <div className="flex flex-col gap-4">
-            <h4 className="text-sm font-semibold tracking-wider text-gray-500 uppercase">Misollar (Examples)</h4>
-            {gram.examples.map((ex, i) => (
-              <div key={i} className="pl-4 border-l-4 border-indigo-500">
-                <p className="text-xl text-white mb-1">{ex.hanzi}</p>
-                <p className="text-gray-400 text-base mb-1">{ex.pinyin}</p>
-                <p className="text-indigo-200/70 text-sm italic">{ex.uz}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-};
-
-const TabGrammarTest = () => {
-  const [questions, setQuestions] = useState([]);
-  const [currentIdx, setCurrentIdx] = useState(0);
-  const [score, setScore] = useState(0);
-  const [isFinished, setIsFinished] = useState(false);
-  const [feedback, setFeedback] = useState(null);
-
-  useEffect(() => {
-    const qList = [...GRAMMAR_TEST_DATA].map(q => ({ ...q, options: shuffle([...q.options]) }));
-    setQuestions(shuffle(qList));
-  }, []);
-
-  const handleAnswer = (opt) => {
-    if (feedback !== null) return;
-    const isCorrect = opt === questions[currentIdx].answer;
-    if (isCorrect) setScore(s => s + 1);
-    setFeedback({ selected: opt, isCorrect });
-
-    setTimeout(() => {
-      setFeedback(null);
-      if (currentIdx + 1 < questions.length) {
-        setCurrentIdx(c => c + 1);
-      } else {
-        setIsFinished(true);
-      }
-    }, 1200);
-  };
-
-  const restart = () => {
-    const qList = [...GRAMMAR_TEST_DATA].map(q => ({ ...q, options: shuffle([...q.options]) }));
-    setQuestions(shuffle(qList));
-    setCurrentIdx(0);
-    setScore(0);
-    setIsFinished(false);
-  };
-
-  if (questions.length === 0) return null;
-
-  if (isFinished) {
-    return (
-      <div className="flex flex-col items-center p-8 bg-white/5 backdrop-blur-lg border border-white/10 rounded-3xl w-full max-w-lg mx-auto text-center">
-        <CheckCircle className="text-emerald-400 w-20 h-20 mb-6" />
-        <h2 className="text-3xl text-white font-bold mb-2">测试完成！</h2>
-        <p className="text-xl text-indigo-200 mb-8">得分： {score} / {questions.length}</p>
-        <button onClick={restart} className="flex items-center gap-2 py-3 px-8 bg-indigo-600 hover:bg-indigo-500 rounded-full text-white font-medium transition-all shadow-lg">
-          <RefreshCcw size={20} /> 再来一次
-        </button>
-      </div>
-    );
-  }
-
-  const currentQ = questions[currentIdx];
-
-  return (
-    <div className="flex flex-col p-8 bg-white/5 backdrop-blur-lg border border-white/10 rounded-3xl w-full max-w-lg mx-auto shadow-2xl">
-      <div className="flex justify-between items-center text-sm font-medium text-gray-400 mb-8">
-        <span>问题 {currentIdx + 1} / {questions.length}</span>
-        <span>正确: <span className="text-emerald-400">{score}</span></span>
-      </div>
-      <h2 className="text-center text-gray-300 text-lg mb-6">请选择正确的词语完成句子：</h2>
-      <div className="mb-10 p-6 bg-black/20 rounded-2xl border border-white/5">
-        <h1 className="text-3xl font-medium text-white leading-relaxed">
-          {currentQ.question}
-        </h1>
-      </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        {currentQ.options.map((opt, i) => {
-          let btnClass = "py-4 px-4 rounded-xl border font-medium text-xl transition-all text-center ";
-          if (feedback) {
-            if (opt === currentQ.answer) {
-              btnClass += "bg-emerald-500/20 border-emerald-500/50 text-emerald-200";
-            } else if (opt === feedback.selected && !feedback.isCorrect) {
-              btnClass += "bg-red-500/20 border-red-500/50 text-red-200";
-            } else {
-              btnClass += "bg-white/5 border-white/10 text-gray-400 opacity-50";
+        const DIALOGUES = [
+            {
+                title: "Text 1: 在飞机上，白家月和李文在聊天儿",
+                lines: [
+                    { speaker: "白家月", hanzi: "我要在中国过年，真开心。", pinyin: "Wǒ yào zài Zhōngguó guònián, zhēn kāixīn.", uz: "Xitoyda Yangi yilni nishonlayman, juda xursandman!", ru: "Я буду праздновать Новый год в Китае, я так рада!", en: "I'm going to celebrate Chinese New Year in China, I'm so happy!" },
+                    { speaker: "李文", hanzi: "第一次请外国朋友来家里过春节，我也很高兴。", pinyin: "Dì yī cì qǐng wàiguó péngyou lái jiālǐ guò Chūnjié, wǒ yě hěn gāoxìng.", uz: "Birinchi marta chet ellik do'stimni bahor bayramida uyga taklif qilyapman, men ham juda xursandman.", ru: "Впервые приглашаю иностранного друга домой на Праздник весны, я тоже очень рад.", en: "First time inviting a foreign friend home for Spring Festival, I'm also very happy." },
+                    { speaker: "白家月", hanzi: "你们怎样过节？", pinyin: "Nǐmen zěnyàng guòjié?", uz: "Bayramni qanday nishonlaysizlar?", ru: "Как вы празднуете?", en: "How do you celebrate the festival?" },
+                    { speaker: "李文", hanzi: "春节是中国最重要的节日，我们一般会回家，跟家人一起过。", pinyin: "Chūnjié shì Zhōngguó zuì zhòngyào de jiérì, wǒmen yìbān huì huíjiā, gēn jiārén yìqǐ guò.", uz: "Bahor bayrami Xitoydagi eng muhim bayramdir, biz odatda uyga qaytamiz va uni oilamiz bilan nishonlaymiz.", ru: "Праздник весны - самый важный праздник в Китае. Мы обычно едем домой и празднуем с семьей.", en: "Spring Festival is the most important festival in China. We usually go home and celebrate with our family." },
+                    { speaker: "白家月", hanzi: "那你跟家人会一起做什么？", pinyin: "Nà nǐ gēn jiārén huì yìqǐ zuò shénme?", uz: "Unda oilangiz bilan birga nima qilasizlar?", ru: "Что же вы будете делать вместе с семьей?", en: "Then what will you do together with your family?" },
+                    { speaker: "李文", hanzi: "我们家会一边包饺子，一边看春节联欢晚会，一直到十二点以后才睡觉。", pinyin: "Wǒmen jiā huì yìbiān bāo jiǎozi, yìbiān kàn Chūnjié liánhuān wǎnhuì, yìzhí dào shí'èr diǎn yǐhòu cái shuìjiào.", uz: "Bizning oilamiz chuchvara tugadi va ayni paytda bahor bayrami galakonsertini tomosha qiladi, soat 12 dan keyin uxlaymiz.", ru: "Наша семья будет лепить пельмени и смотреть новогодний гала-концерт, и мы ляжем спать только после 12 часов.", en: "Our family will make dumplings while watching the Spring Festival Gala, and we won't go to sleep until after 12 o'clock." },
+                    { speaker: "白家月", hanzi: "听起来很有意思。春节放几天假？", pinyin: "Tīng qǐlái hěn yǒu yìsi. Chūnjié fàng jǐ tiān jià?", uz: "Juda qiziqarli eshitilyapti. Bahor bayramida necha kun dam olinadi?", ru: "Звучит очень интересно. Сколько выходных на Праздник весны?", en: "Sounds very interesting. How many days off for the Spring Festival?" },
+                    { speaker: "李文", hanzi: "大概七八天。", pinyin: "Dàgài qī bā tiān.", uz: "Taxminan yetti-sakkiz kun.", ru: "Примерно семь-восемь дней.", en: "Probably seven or eight days." }
+                ]
+            },
+            {
+                title: "Text 2: 在李文家，白家月给李文的父母拜年",
+                lines: [
+                    { speaker: "白家月", hanzi: "张阿姨，李叔叔。过年好！这是我准备的礼物，请收下。", pinyin: "Zhāng āyí, Lǐ shūshu. Guònián hǎo! Zhè shì wǒ zhǔnbèi de lǐwù, qǐng shōuxià.", uz: "Chjan xola, Li amaki. Yangi yilingiz bilan! Bu men tayyorlagan sovg'a, iltimos, qabul qiling.", ru: "Тётя Чжан, дядя Ли. С Новым годом! Это подарок, который я приготовила, пожалуйста, примите.", en: "Aunt Zhang, Uncle Li. Happy New Year! This is the gift I prepared, please accept it." },
+                    { speaker: "李叔叔", hanzi: "谢谢家月，你太客气了！", pinyin: "Xièxie Jiāyuè, nǐ tài kèqi le!", uz: "Rahmat Jiayue, juda xushmuomalasiz!", ru: "Спасибо, Цзяюэ, ты слишком вежлива!", en: "Thank you Jiayue, you are too polite!" },
+                    { speaker: "张阿姨", hanzi: "总听小文说起你，今天终于有机会见面了。", pinyin: "Zǒng tīng Xiǎowén shuō qǐ nǐ, jīntiān zhōngyú yǒu jīhuì jiànmiàn le.", uz: "Syaoven doim siz haqingizda gapirib berardi, nihoyat bugun ko'rishish nasib etdi.", ru: "Сяовэнь всегда рассказывал о тебе, сегодня наконец-то выпал шанс встретиться.", en: "Xiaowen always talks about you, today we finally have a chance to meet." },
+                    { speaker: "白家月", hanzi: "谢谢您和叔叔请我来家里做客。", pinyin: "Xièxie nín hé shūshu qǐng wǒ lái jiālǐ zuòkè.", uz: "Sizga va amakiga meni uyingizga mehmon qilib chaqirganingiz uchun rahmat.", ru: "Спасибо вам и дяде за то, что пригласили меня в гости.", en: "Thank you and Uncle for inviting me to be a guest at your home." },
+                    { speaker: "李叔叔", hanzi: "桌子上有饮料，还有矿泉水，你想喝什么就自己拿。", pinyin: "Zhuōzi shàng yǒu yǐnliào, hái yǒu kuàngquánshuǐ, nǐ xiǎng hē shénme jiù zìjǐ ná.", uz: "Stolda ichimliklar va mineral suv bor, nimani xohlasangiz o'zingiz olavering.", ru: "На столе напитки, а также минеральная вода, бери сама, что хочешь выпить.", en: "There are drinks on the table, and mineral water. You can take whatever you want to drink." },
+                    { speaker: "张阿姨", hanzi: "你先坐着看会儿电视，饺子很快就包好了。", pinyin: "Nǐ xiān zuò zhe kàn huìr diànshì, jiǎozi hěn kuài jiù bāo hǎo le.", uz: "Siz o'tirib televizor ko'rib turing, chuchvaralar tez orada tayyor bo'ladi.", ru: "Посиди пока, посмотри телевизор, пельмени скоро будут готовы.", en: "You sit and watch TV for a while, the dumplings will be ready soon." },
+                    { speaker: "白家月", hanzi: "我刚刚看视频学会了包饺子，我跟你们一起包吧。", pinyin: "Wǒ gānggāng kàn shìpín xuéhuì le bāo jiǎozi, wǒ gēn nǐmen yìqǐ bāo ba.", uz: "Men hozirgina video ko'rib chuchvara tugishni o'rgandim, kelinglar, men ham sizlar bilan tugaman.", ru: "Я только что посмотрела видео и научилась лепить пельмени, давайте я буду лепить вместе с вами.", en: "I just watched a video and learned how to make dumplings, let me make them with you." }
+                ]
+            },
+            {
+                title: "Text 3: 在李文家，李文妈妈和白家月在聊天儿",
+                lines: [
+                    { speaker: "白家月", hanzi: "这张照片是李文出国前照的吗？", pinyin: "Zhè zhāng zhàopiàn shì Lǐ Wén chūguó qián zhào de ma?", uz: "Bu surat Li Ven chet elga ketishidan oldin olinganmi?", ru: "Эта фотография сделана до того, как Ли Вэнь уехал за границу?", en: "Was this photo taken before Li Wen went abroad?" },
+                    { speaker: "张阿姨", hanzi: "对，这是他从北京出发时，我们全家在机场照的。", pinyin: "Duì, zhè shì tā cóng Běijīng chūfā shí, wǒmen quánjiā zài jīchǎng zhào de.", uz: "Ha, bu surat u Pekindan yo'lga chiqayotganida, butun oilamiz bilan aeroportda olingan.", ru: "Да, мы сфотографировались всей семьей в аэропорту, когда он отправлялся из Пекина.", en: "Yes, it was taken by our whole family at the airport when he departed from Beijing." },
+                    { speaker: "白家月", hanzi: "那是三四年前吧？", pinyin: "Nà shì sān sì nián qián ba?", uz: "Bu uch-to'rt yil oldin bo'lgan, shundaymi?", ru: "Это было три или четыре года назад, верно?", en: "That was three or four years ago, right?" },
+                    { speaker: "张阿姨", hanzi: "是啊，时间过得真快，好像是不久前发生的一样。", pinyin: "Shì a, shíjiān guò de zhēn kuài, hǎoxiàng shì bùjiǔ qián fāshēng de yíyàng.", uz: "Shunday, vaqt juda tez o'tyapti, xuddi yaqinda sodir bo'lgandek.", ru: "Да, время летит так быстро, кажется, что это случилось совсем недавно.", en: "Yes, time flies so fast, it seems like it happened not long ago." },
+                    { speaker: "白家月", hanzi: "您一定特别想李文吧？", pinyin: "Nín yídìng tèbié xiǎng Lǐ Wén ba?", uz: "Li Venni juda sog'insangiz kerak, to'g'rimi?", ru: "Вы, должно быть, очень скучаете по Ли Вэню?", en: "You must miss Li Wen very much, right?" },
+                    { speaker: "张阿姨", hanzi: "他刚离开家时，我很不习惯，只要几天不跟他视频，就很想他。", pinyin: "Tā gāng líkāi jiā shí, wǒ hěn bù xíguàn, zhǐyào jǐ tiān bù gēn tā shìpín, jiù hěn xiǎng tā.", uz: "U uydan yangi ketganida men umuman o'rgana olmadim, faqat bir necha kun u bilan video orqali gaplashmasam, uni juda sog'inardim.", ru: "Когда он только уехал из дома, мне было очень непривычно, если мы не общались по видео несколько дней, я очень скучала по нему.", en: "When he first left home, I was not used to it. As long as I didn't video chat with him for a few days, I would miss him a lot." },
+                    { speaker: "白家月", hanzi: "还有最后一个学期就要毕业了，他很快就会回来了。", pinyin: "Hái yǒu zuìhòu yí ge xuéqī jiù yào bìyè le, tā hěn kuài jiù huì huílái le.", uz: "Bitirishgacha faqat oxirgi semestr qoldi, u tez orada qaytib keladi.", ru: "До окончания остался всего один семестр, он скоро вернется.", en: "There is only one semester left before graduation, he will come back soon." }
+                ]
+            },
+            {
+                title: "Text 4: 在家里，白家月在写日记",
+                lines: [
+                    { speaker: "白家月", hanzi: "这次来中国，我最高兴的是认识了李文的父母。他们给我看了李文出生时的照片，还给我讲了很多他过去的故事。李文高中的时候想学医，从那时起就努力学习。高三的时候，因为成绩特别好，他得到了出国留学的机会。在他身上，我懂得了，只要一直坚持，就能完成自己的目标。我相信，他以后一定会发展得更好。", pinyin: "Zhè cì lái Zhōngguó, wǒ zuì gāoxìng de shì rènshi le Lǐ Wén de fùmǔ. Tāmen gěi wǒ kàn le Lǐ Wén chūshēng shí de zhàopiàn, hái gěi wǒ jiǎng le hěn duō tā guòqù de gùshi. Lǐ Wén gāozhōng de shíhou xiǎng xuéyī, cóng nà shí qǐ jiù nǔlì xuéxí. Gāosān de shíhou, yīnwèi chéngjì tèbié hǎo, tā dédào le chūguó liúxué de jīhuì. Zài tā shēnshang, wǒ dǒngde le, zhǐyào yìzhí jiānchí, jiù néng wánchéng zìjǐ de mùbiāo. Wǒ xiāngxìn, tā yǐhòu yídìng huì fāzhǎn de gèng hǎo.", uz: "Bu safar Xitoyga kelib, men Li Venning ota-onasi bilan tanishganimdan juda xursandman. Ular menga Li Venning tug'ilgandagi suratlarini ko'rsatishdi va uning o'tmishdagi voqealarini so'zlab berishdi. Li Ven yuqori sinfda o'qiyotganida tibbiyotni o'rganishni xohlagan, o'shandan beri u astoydil o'qigan. Yuqori sinfning uchinchi yilida uning baholari juda yaxshi bo'lgani uchun chet elda o'qish imkoniyatiga ega bo'lgan. Undan men shuni tushunib yetdimki, har doim qat'iyatli bo'lsangiz, maqsadlaringizga erisha olasiz. Men uning kelajakda yanada yaxshiroq rivojlanishiga ishonaman.", ru: "Приехав в Китай в этот раз, я больше всего рада знакомству с родителями Ли Вэня. Они показали мне фотографии Ли Вэня при рождении и рассказали много историй из его прошлого. В старшей школе Ли Вэнь хотел изучать медицину и с тех пор усердно учился. В выпускном классе благодаря отличным оценкам он получил возможность учиться за границей. На его примере я поняла, что если постоянно упорствовать, то можно достичь своей цели. Я верю, что в будущем он будет развиваться еще лучше.", en: "Coming to China this time, I am happiest to have met Li Wen's parents. They showed me photos of Li Wen when he was born and told me many stories about his past. Li Wen wanted to study medicine in high school, and he studied hard from then on. In his senior year of high school, because of his excellent grades, he got the opportunity to study abroad. From him, I learned that as long as you persevere, you can complete your goals. I believe he will definitely develop even better in the future." }
+                ]
             }
-          } else {
-            btnClass += "bg-white/5 border-white/10 text-gray-200 hover:bg-white/10 hover:border-white/30";
-          }
-          return (
-            <button key={i} onClick={() => handleAnswer(opt)} className={btnClass} disabled={feedback !== null}>
-              {opt}
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-};
+        ];
 
-const TabFillBlanks = () => {
-  const [questions, setQuestions] = useState([]);
-  const [currentIdx, setCurrentIdx] = useState(0);
-  const [score, setScore] = useState(0);
-  const [isFinished, setIsFinished] = useState(false);
-  const [feedback, setFeedback] = useState(null);
-
-  useEffect(() => {
-    const qList = [...FILL_BLANKS_DATA].map(q => ({ ...q, options: shuffle([...q.options]) }));
-    setQuestions(qList); // Not shuffled main array to follow logical flow if needed, or shuffle it. Let's shuffle.
-    setQuestions(shuffle(qList));
-  }, []);
-
-  const handleAnswer = (opt) => {
-    if (feedback !== null) return;
-    const isCorrect = opt === questions[currentIdx].answer;
-    if (isCorrect) setScore(s => s + 1);
-    setFeedback({ selected: opt, isCorrect });
-
-    setTimeout(() => {
-      setFeedback(null);
-      if (currentIdx + 1 < questions.length) {
-        setCurrentIdx(c => c + 1);
-      } else {
-        setIsFinished(true);
-      }
-    }, 1200);
-  };
-
-  const restart = () => {
-    const qList = [...FILL_BLANKS_DATA].map(q => ({ ...q, options: shuffle([...q.options]) }));
-    setQuestions(shuffle(qList));
-    setCurrentIdx(0);
-    setScore(0);
-    setIsFinished(false);
-  };
-
-  if (questions.length === 0) return null;
-
-  if (isFinished) {
-    return (
-      <div className="flex flex-col items-center p-8 bg-white/5 backdrop-blur-lg border border-white/10 rounded-3xl w-full max-w-lg mx-auto text-center">
-        <CheckCircle className="text-emerald-400 w-20 h-20 mb-6" />
-        <h2 className="text-3xl text-white font-bold mb-2">Test Yakunlandi!</h2>
-        <p className="text-xl text-indigo-200 mb-8">Natijangiz: {score} / {questions.length}</p>
-        <button onClick={restart} className="flex items-center gap-2 py-3 px-8 bg-indigo-600 hover:bg-indigo-500 rounded-full text-white font-medium transition-all shadow-lg">
-          <RefreshCcw size={20} /> Qaytadan boshlash
-        </button>
-      </div>
-    );
-  }
-
-  const currentQ = questions[currentIdx];
-  const sentenceParts = currentQ.sentence.split("（  ）");
-
-  return (
-    <div className="flex flex-col p-8 bg-white/5 backdrop-blur-lg border border-white/10 rounded-3xl w-full max-w-2xl mx-auto shadow-2xl">
-      <div className="flex justify-between items-center text-sm font-medium text-gray-400 mb-8">
-        <span>Savol {currentIdx + 1} / {questions.length}</span>
-        <span>To'g'ri: <span className="text-emerald-400">{score}</span></span>
-      </div>
-      <h2 className="text-center text-gray-300 text-lg mb-8">Gapni to'ldirish uchun mos so'zni tanlang:</h2>
-      
-      <div className="mb-12 p-8 bg-black/30 rounded-2xl border border-white/10 text-center shadow-inner">
-        <p className="text-3xl font-medium text-white leading-relaxed">
-          {sentenceParts[0]}
-          <span className={`inline-block mx-2 px-6 py-1 border-b-4 border-indigo-500 ${feedback ? (feedback.isCorrect ? 'text-emerald-400 border-emerald-500' : 'text-red-400 border-red-500') : 'text-indigo-400'}`}>
-            {feedback ? feedback.selected : "____"}
-          </span>
-          {sentenceParts[1]}
-        </p>
-      </div>
-
-      <div className="grid grid-cols-2 gap-4">
-        {currentQ.options.map((opt, i) => {
-          let btnClass = "py-4 px-4 rounded-xl border font-medium text-2xl transition-all text-center tracking-widest ";
-          if (feedback) {
-            if (opt === currentQ.answer) {
-              btnClass += "bg-emerald-500/20 border-emerald-500/50 text-emerald-200";
-            } else if (opt === feedback.selected && !feedback.isCorrect) {
-              btnClass += "bg-red-500/20 border-red-500/50 text-red-200";
-            } else {
-              btnClass += "bg-white/5 border-white/10 text-gray-400 opacity-50";
+        const GRAMMAR_DATA = [
+            {
+                title: "1. 概数表达法 (Approximate Numbers)",
+                uz_title: "Taxminiy raqamlarni ifodalash",
+                explanation: "汉语中相邻的两个数字连用，表示不确定的数量。In Chinese, two adjacent numbers used together indicate an approximate quantity.",
+                examples: [
+                    { hanzi: "春节大概放七八天假。", pinyin: "Chūnjié dàgài fàng qī bā tiān jià.", uz: "Bahor bayramida taxminan yetti-sakkiz kun dam olinadi." },
+                    { hanzi: "教室里来了五六个学生。", pinyin: "Jiàoshì lǐ lái le wǔ liù ge xuéshēng.", uz: "Sinfga besh-oltita talaba keldi." },
+                    { hanzi: "这些照片是三四年前照的吧？", pinyin: "Zhèxiē zhàopiàn shì sān sì nián qián zhào de ba?", uz: "Bu suratlar uch-to'rt yil oldin olinganmi?" }
+                ]
+            },
+            {
+                title: "2. “刚才”和“刚刚” (Comparison)",
+                uz_title: "“刚才” va “刚刚” farqi",
+                explanation: "刚才 (time noun): refers to the immediate past, usually just a few minutes ago. 刚刚 (time adverb): happened not long ago from the speaker's perspective (could be minutes or months).",
+                examples: [
+                    { hanzi: "刚才的电话是我妈妈打来的。", pinyin: "Gāngcái de diànhuà shì wǒ māma dǎ lái de.", uz: "Hozirgi qo'ng'iroqni onam qildilar." },
+                    { hanzi: "我刚刚看视频学会了包饺子。", pinyin: "Wǒ gānggāng kàn shìpín xuéhuì le bāo jiǎozi.", uz: "Men hozirgina video ko'rib, chuchvara tugishni o'rgandim." },
+                    { hanzi: "他刚刚来北京两个月。", pinyin: "Tā gānggāng lái Běijīng liǎng ge yuè.", uz: "U Pekinga kelganiga endigina ikki oy bo'ldi." }
+                ]
+            },
+            {
+                title: "3. 条件复句“只要……，就……”",
+                uz_title: "Shartli ergash gap “只要……，就……”",
+                explanation: "只要 introduces a sufficient condition that guarantees the result following 就. (As long as... then...)",
+                examples: [
+                    { hanzi: "我只要几天不跟他视频，就很想他。", pinyin: "Wǒ zhǐyào jǐ tiān bù gēn tā shìpín, jiù hěn xiǎng tā.", uz: "Men faqat bir necha kun u bilan video orqali gaplashmasam, uni juda sog'inaman." },
+                    { hanzi: "只要你同意，我们就这么决定了。", pinyin: "Zhǐyào nǐ tóngyì, wǒmen jiù zhème juédìng le.", uz: "Modomiki siz rozi ekansiz, biz shunday qaror qildik." },
+                    { hanzi: "只要你坚持每天早睡，身体就一定会好起来。", pinyin: "Zhǐyào nǐ jiānchí měitiān zǎo shuì, shēntǐ jiù yídìng huì hǎo qǐlái.", uz: "Har kuni erta uxlashni kanda qilmasangiz, sog'ligingiz albatta yaxshilanadi." }
+                ]
+            },
+            {
+                title: "4. 固定格式“从……起”",
+                uz_title: "“从……起” qat'iy qolip",
+                explanation: "从……起 means 'Starting from...'. It is often used to indicate time.",
+                examples: [
+                    { hanzi: "他从那时起就努力学习。", pinyin: "Tā cóng nà shí qǐ jiù nǔlì xuéxí.", uz: "U o'shandan beri astoydil o'qiydi." },
+                    { hanzi: "从那天起，我们就变成了好朋友。", pinyin: "Cóng nà tiān qǐ, wǒmen jiù biànchéng le hǎo péngyǒu.", uz: "O'sha kundan boshlab biz yaxshi do'st bo'lib qoldik." },
+                    { hanzi: "从那次旅游起，我对中国文化更有兴趣了。", pinyin: "Cóng nà cì lǚyóu qǐ, wǒ duì Zhōngguó wénhuà gèng yǒu xìngqù le.", uz: "O'sha sayohatdan boshlab, men Xitoy madaniyatiga ko'proq qiziqib qoldim." }
+                ]
             }
-          } else {
-            btnClass += "bg-white/5 border-white/10 text-gray-200 hover:bg-white/10 hover:border-white/30 hover:-translate-y-1";
-          }
-          return (
-            <button key={i} onClick={() => handleAnswer(opt)} className={btnClass} disabled={feedback !== null}>
-              {opt}
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-};
+        ];
 
+        const GRAMMAR_TEST_DATA = [
+            { question: "他刚离开家时，很不习惯，（  ）几天不跟父母视频，（  ）很想他们。", options: ["只有...才...", "只要...就...", "虽然...但是...", "因为...所以..."], answer: "只要...就..." },
+            { question: "我（  ）看过一遍，不想再看了。", options: ["刚才", "刚刚", "过去", "起"], answer: "刚才" },
+            { question: "我们（  ）那天（  ），就变成了好朋友。", options: ["从...起...", "在...起...", "只要...就...", "因为...所以..."], answer: "从...起..." },
+            { question: "这些照片是（  ）年前照的吧？", options: ["三四", "三和四", "三四的", "三或四"], answer: "三四" },
+            { question: "（  ）你努力学习，一定能得到好成绩。", options: ["只有", "只要", "大概", "刚"], answer: "只要" },
+            { question: "我不是（  ）开始学习中文的，我已经学了一年了。", options: ["刚刚", "刚才", "总是", "过去"], answer: "刚刚" }
+        ];
 
-// ------ Main App ------
+        const FILL_BLANKS_DATA = [
+            { sentence: "我来中国几个月，还没在中国（  ）春节。", options: ["过", "刚", "总", "收"], answer: "过" },
+            { sentence: "这是我给您准备的小礼物，请您（  ）下。", options: ["收", "起", "刚刚", "完成"], answer: "收" },
+            { sentence: "过年的时候，小孩子（  ）会收到大人给的红包。", options: ["总", "大概", "刚刚", "懂得"], answer: "总" },
+            { sentence: "从上个月（  ），妈妈就开始为春节做准备了。", options: ["起", "发生", "发展", "刚"], answer: "起" },
+            { sentence: "春节的时候只要有时间，一定要跟朋友们（  ）。", options: ["见面", "过节", "出发", "目标"], answer: "见面" },
+            { sentence: "你想（  ）过今年的春节？", options: ["怎样", "坚持", "目标", "大概"], answer: "怎样" },
+            { sentence: "这一年（  ）了很多开心的事。", options: ["发生", "出发", "懂得", "坚持"], answer: "发生" },
+            { sentence: "我回家住（  ）三四天，然后出去旅游。", options: ["大概", "不久", "目标", "坚持"], answer: "大概" },
+            { sentence: "我一定要（  ）到12点，新的一年开始以后再睡觉。", options: ["坚持", "完成", "发展", "发生"], answer: "坚持" },
+            { sentence: "新年就要到了，可是今年的目标还没（  ）呢。", options: ["完成", "懂得", "联欢", "毕业"], answer: "完成" },
+            { sentence: "我们家会一边看（  ）晚会，一边吃饺子。", options: ["联欢", "节日", "学期", "过去"], answer: "联欢" },
+            { sentence: "弟弟（  ）在2015年。", options: ["出生", "毕业", "发生", "出发"], answer: "出生" },
+            { sentence: "只要你（  ）怎么照顾自己，妈妈就放心了。", options: ["懂得", "坚持", "收", "目标"], answer: "懂得" },
+            { sentence: "这个城市的经济（  ）得很快。", options: ["发展", "坚持", "过去", "不久"], answer: "发展" },
+            { sentence: "你们大学每个（  ）有几个月？", options: ["学期", "节日", "大概", "阿姨"], answer: "学期" },
+            { sentence: "明年春天我哥哥就大学（  ）了。", options: ["毕业", "出生", "发生", "出发"], answer: "毕业" },
+            { sentence: "别忘了买几瓶（  ）带着路上喝。", options: ["矿泉水", "联欢", "春节", "叔叔"], answer: "矿泉水" },
+            { sentence: "他（  ）来北京两个月，还不太习惯这里的生活。", options: ["刚刚", "怎样", "总是", "过去"], answer: "刚刚" }
+        ];
 
-export default function App() {
-  const [activeTab, setActiveTab] = useState('Lug\'at');
-  
-  const tabs = ['Lug\'at', 'Lug\'at testi', 'Muloqot', 'Grammatika', 'Grammatika testi', 'So\'zlarni to\'ldirish'];
+        const shuffle = (array) => {
+            let currentIndex = array.length, randomIndex;
+            while (currentIndex !== 0) {
+                randomIndex = Math.floor(Math.random() * currentIndex);
+                currentIndex--;
+                [array[currentIndex], array[randomIndex]] = [array[randomIndex], array[currentIndex]];
+            }
+            return array;
+        };
 
-  return (
-    <div className="min-h-screen bg-slate-900 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-indigo-900 via-slate-900 to-black font-sans text-slate-100 flex flex-col selection:bg-indigo-500/30">
-      
-      {/* Header */}
-      <header className="w-full pt-10 pb-6 px-6 flex flex-col items-center justify-center border-b border-white/5 bg-black/20 backdrop-blur-xl sticky top-0 z-50">
-        <h1 className="text-3xl md:text-5xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-indigo-300 to-purple-300 mb-3 tracking-wide text-center">
-          第18课：我学会了包饺子
-        </h1>
-        <h2 className="text-sm md:text-base font-medium text-indigo-200/80 uppercase tracking-[0.2em] text-center">
-          Dilfuza Kāng lǎo shī bilan xitoy tilini o'rganmiz
-        </h2>
-        
-        {/* Navigation Tabs */}
-        <div className="flex flex-wrap justify-center gap-2 mt-8">
-          {tabs.map((tab) => (
-            <button
-              key={tab}
-              onClick={() => setActiveTab(tab)}
-              className={`px-5 py-2 rounded-full text-sm font-medium transition-all duration-300 ${
-                activeTab === tab 
-                ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/30 border border-indigo-500' 
-                : 'bg-white/5 text-gray-400 hover:bg-white/10 hover:text-white border border-transparent'
-              }`}
-            >
-              {tab}
-            </button>
-          ))}
-        </div>
-      </header>
+        // --- 选项卡组件 ---
 
-      {/* Main Content Area */}
-      <main className="flex-grow w-full max-w-7xl mx-auto p-6 md:p-12">
-        {activeTab === 'Lug\'at' && <TabFlashcards />}
-        {activeTab === 'Lug\'at testi' && <TabVocabTest />}
-        {activeTab === 'Muloqot' && <TabDialogues />}
-        {activeTab === 'Grammatika' && <TabGrammar />}
-        {activeTab === 'Grammatika testi' && <TabGrammarTest />}
-        {activeTab === 'So\'zlarni to\'ldirish' && <TabFillBlanks />}
-      </main>
+        const TabFlashcards = () => {
+            const [index, setIndex] = useState(0);
+            const [isFlipped, setIsFlipped] = useState(false);
+            const word = VOCAB_DATA[index];
 
-      {/* Footer */}
-      <footer className="w-full py-8 text-center bg-black/40 border-t border-white/5 backdrop-blur-md">
-        <p className="text-gray-400 text-sm tracking-widest font-medium">HSK 3 NEW3.0 - Lesson 18</p>
-        <p className="text-gray-500 text-xs mt-2">&copy; 2026 Dilfuza Kāng lǎo shī (telegram@diffila)</p>
-      </footer>
-    </div>
-  );
-}
+            const nextWord = () => {
+                setIndex((prev) => (prev + 1) % VOCAB_DATA.length);
+                setIsFlipped(false);
+            };
+            const prevWord = () => {
+                setIndex((prev) => (prev - 1 + VOCAB_DATA.length) % VOCAB_DATA.length);
+                setIsFlipped(false);
+            };
+
+            return (
+                <div className="flex flex-col items-center p-6 bg-white/5 backdrop-blur-lg border border-white/10 rounded-3xl shadow-2xl w-full max-w-md mx-auto">
+                    <div className="flex items-center gap-4 mb-6">
+                        <span className="text-gray-400 text-sm font-medium tracking-widest">{index + 1} / {VOCAB_DATA.length}</span>
+                    </div>
+
+                    {/* Flip Card Container */}
+                    <div className="w-full h-[22rem] relative group [perspective:1000px] mb-8">
+                        <div 
+                            className={`w-full h-full relative transition-all duration-500 [transform-style:preserve-3d] cursor-pointer ${isFlipped ? '[transform:rotateY(180deg)]' : ''}`}
+                            onClick={() => setIsFlipped(!isFlipped)}
+                        >
+                            {/* Front side (Hanzi only) */}
+                            <div className="absolute inset-0 w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-indigo-500/20 to-purple-500/20 rounded-3xl border border-indigo-400/30 shadow-inner [backface-visibility:hidden]">
+                                <button 
+                                    onClick={(e) => { e.stopPropagation(); SPEAK(word.hanzi); }} 
+                                    className="absolute top-4 right-4 p-3 bg-white/10 rounded-full hover:bg-white/20 transition-all z-10"
+                                >
+                                    <Volume2 className="text-indigo-200" size={24} />
+                                </button>
+                                <h1 className="text-8xl md:text-9xl font-medium text-white tracking-widest drop-shadow-lg">{word.hanzi}</h1>
+                                <p className="absolute bottom-6 text-indigo-300/60 text-sm font-medium tracking-widest uppercase">Aylantirish uchun bosing</p>
+                            </div>
+
+                            {/* Back side (Pinyin & Translations) */}
+                            <div className="absolute inset-0 w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-purple-500/20 to-indigo-500/20 rounded-3xl border border-purple-400/30 shadow-inner [backface-visibility:hidden] [transform:rotateY(180deg)] p-6 text-center">
+                                <button 
+                                    onClick={(e) => { e.stopPropagation(); SPEAK(word.hanzi); }} 
+                                    className="absolute top-4 right-4 p-3 bg-white/10 rounded-full hover:bg-white/20 transition-all z-10"
+                                >
+                                    <Volume2 className="text-indigo-200" size={24} />
+                                </button>
+                                <h2 className="text-4xl text-indigo-200 font-medium tracking-widest mb-6">{word.pinyin}</h2>
+                                <div className="flex flex-col gap-3 w-full max-w-[90%]">
+                                    <div className="bg-black/30 rounded-xl p-3 border border-white/5 flex items-center">
+                                        <span className="text-xs text-indigo-400 font-bold mr-3 w-8 text-right uppercase">UZ:</span>
+                                        <span className="text-white text-base font-medium text-left">{word.uz}</span>
+                                    </div>
+                                    <div className="bg-black/30 rounded-xl p-3 border border-white/5 flex items-center">
+                                        <span className="text-xs text-blue-400 font-bold mr-3 w-8 text-right uppercase">RU:</span>
+                                        <span className="text-white text-base font-medium text-left">{word.ru}</span>
+                                    </div>
+                                    <div className="bg-black/30 rounded-xl p-3 border border-white/5 flex items-center">
+                                        <span className="text-xs text-emerald-400 font-bold mr-3 w-8 text-right uppercase">EN:</span>
+                                        <span className="text-white text-base font-medium text-left">{word.en}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="flex justify-between w-full gap-4">
+                        <button onClick={prevWord} className="flex-1 py-4 bg-gray-700/50 hover:bg-gray-600/50 rounded-xl text-white font-medium transition-all">Oldingisi</button>
+                        <button onClick={nextWord} className="flex-1 py-4 bg-indigo-600 hover:bg-indigo-500 rounded-xl text-white font-medium transition-all shadow-lg shadow-indigo-600/30">Keyingisi</button>
+                    </div>
+                </div>
+            );
+        };
+
+        const TabVocabTest = () => {
+            const [questions, setQuestions] = useState([]);
+            const [currentIdx, setCurrentIdx] = useState(0);
+            const [score, setScore] = useState(0);
+            const [isFinished, setIsFinished] = useState(false);
+            const [feedback, setFeedback] = useState(null);
+
+            useEffect(() => {
+                let generated = [...VOCAB_DATA].map(word => {
+                    let options = [word.uz];
+                    let pool = VOCAB_DATA.filter(w => w.hanzi !== word.hanzi);
+                    pool = shuffle(pool);
+                    options.push(pool[0].uz, pool[1].uz, pool[2].uz);
+                    return {
+                        hanzi: word.hanzi,
+                        answer: word.uz,
+                        options: shuffle(options)
+                    };
+                });
+                setQuestions(shuffle(generated));
+            }, []);
+
+            const handleAnswer = (opt) => {
+                if (feedback !== null) return;
+                const isCorrect = opt === questions[currentIdx].answer;
+                if (isCorrect) setScore(s => s + 1);
+                setFeedback({ selected: opt, isCorrect });
+
+                setTimeout(() => {
+                    setFeedback(null);
+                    if (currentIdx + 1 < questions.length) {
+                        setCurrentIdx(c => c + 1);
+                    } else {
+                        setIsFinished(true);
+                    }
+                }, 1200);
+            };
+
+            const restart = () => {
+                setQuestions(shuffle([...questions]));
+                setCurrentIdx(0);
+                setScore(0);
+                setIsFinished(false);
+            };
+
+            if (questions.length === 0) return null;
+
+            if (isFinished) {
+                return (
+                    <div className="flex flex-col items-center p-8 bg-white/5 backdrop-blur-lg border border-white/10 rounded-3xl w-full max-w-lg mx-auto text-center">
+                        <CheckCircle className="text-emerald-400 mb-6" size={80} />
+                        <h2 className="text-3xl text-white font-bold mb-2">Test Yakunlandi!</h2>
+                        <p className="text-xl text-indigo-200 mb-8">Natijangiz: {score} / {questions.length}</p>
+                        <button onClick={restart} className="flex items-center gap-2 py-3 px-8 bg-indigo-600 hover:bg-indigo-500 rounded-full text-white font-medium transition-all shadow-lg">
+                            <RefreshCcw size={20} /> Qaytadan boshlash
+                        </button>
+                    </div>
+                );
+            }
+
+            const currentQ = questions[currentIdx];
+
+            return (
+                <div className="flex flex-col p-6 bg-white/5 backdrop-blur-lg border border-white/10 rounded-3xl w-full max-w-lg mx-auto">
+                    <div className="flex justify-between items-center text-sm font-medium text-gray-400 mb-8">
+                        <span>Savol {currentIdx + 1} / {questions.length}</span>
+                        <span>To'g'ri: <span className="text-emerald-400">{score}</span></span>
+                    </div>
+                    <h2 className="text-center text-gray-300 text-lg mb-6">To'g'ri tarjimani tanlang:</h2>
+                    <div className="flex justify-center mb-10">
+                        <h1 className="text-7xl font-bold text-white tracking-widest bg-white/10 px-10 py-6 rounded-2xl border border-white/10 shadow-inner">
+                            {currentQ.hanzi}
+                        </h1>
+                    </div>
+                    <div className="grid grid-cols-1 gap-4">
+                        {currentQ.options.map((opt, i) => {
+                            let btnClass = "py-4 px-6 rounded-xl border font-medium text-lg transition-all text-left w-full ";
+                            if (feedback) {
+                                if (opt === currentQ.answer) {
+                                    btnClass += "bg-emerald-500/20 border-emerald-500/50 text-emerald-200";
+                                } else if (opt === feedback.selected && !feedback.isCorrect) {
+                                    btnClass += "bg-red-500/20 border-red-500/50 text-red-200";
+                                } else {
+                                    btnClass += "bg-white/5 border-white/10 text-gray-400 opacity-50";
+                                }
+                            } else {
+                                btnClass += "bg-white/5 border-white/10 text-gray-200 hover:bg-white/10 hover:border-white/30";
+                            }
+                            return (
+                                <button key={i} onClick={() => handleAnswer(opt)} className={btnClass} disabled={feedback !== null}>
+                                    {opt}
+                                </button>
+                            );
+                        })}
+                    </div>
+                </div>
+            );
+        };
+
+        const DialogueLine = ({ line }) => {
+            const [showTrans, setShowTrans] = useState(false);
+            return (
+                <div className="flex flex-col gap-2 p-4 bg-white/5 rounded-2xl border border-white/5 hover:border-white/10 transition-colors">
+                    <div className="flex justify-between items-start">
+                        <div>
+                            <span className="text-sm text-indigo-400 font-semibold mb-1 block uppercase tracking-wider">{line.speaker}</span>
+                            <p className="text-2xl text-white font-medium mb-1 leading-relaxed">{line.hanzi}</p>
+                            <p className="text-lg text-gray-400 mb-3">{line.pinyin}</p>
+                        </div>
+                        <button onClick={() => SPEAK(line.hanzi)} className="p-2 text-indigo-300 hover:bg-white/10 rounded-full transition-colors flex-shrink-0">
+                            <PlayCircle size={28} />
+                        </button>
+                    </div>
+                    <div>
+                        <button onClick={() => setShowTrans(!showTrans)} className="text-sm font-medium text-gray-500 hover:text-indigo-300 flex items-center gap-1 transition-colors">
+                            {showTrans ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                            {showTrans ? "Tarjimalarni yashirish" : "Tarjimalarni ko'rsatish"}
+                        </button>
+                        {showTrans && (
+                            <div className="mt-4 flex flex-col gap-3 p-4 bg-black/20 rounded-xl border border-white/5">
+                                <p className="text-gray-300 text-sm"><span className="text-xs text-indigo-500 font-bold mr-2">UZ:</span> {line.uz}</p>
+                                <p className="text-gray-300 text-sm"><span className="text-xs text-blue-500 font-bold mr-2">RU:</span> {line.ru}</p>
+                                <p className="text-gray-300 text-sm"><span className="text-xs text-red-500 font-bold mr-2">EN:</span> {line.en}</p>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        const TabDialogues = () => {
+            return (
+                <div className="flex flex-col gap-8 w-full max-w-4xl mx-auto">
+                    {DIALOGUES.map((dialogue, idx) => (
+                        <div key={idx} className="bg-white/5 backdrop-blur-md border border-white/10 rounded-3xl overflow-hidden shadow-2xl">
+                            <div className="bg-indigo-900/40 p-4 border-b border-white/10 flex items-center">
+                                <BookOpen className="text-indigo-400 mr-3" />
+                                <h2 className="text-xl font-medium text-white">{dialogue.title}</h2>
+                            </div>
+                            <div className="p-6 flex flex-col gap-6">
+                                {dialogue.lines.map((line, lidx) => (
+                                    <DialogueLine key={lidx} line={line} />
+                                ))}
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            );
+        };
+
+        const TabGrammar = () => {
+            return (
+                <div className="w-full max-w-4xl mx-auto flex flex-col gap-6">
+                    {GRAMMAR_DATA.map((gram, idx) => (
+                        <div key={idx} className="bg-white/5 backdrop-blur-md border border-white/10 rounded-3xl p-6 shadow-xl">
+                            <h2 className="text-2xl text-white font-medium mb-2">{gram.title}</h2>
+                            <h3 className="text-indigo-400 font-medium mb-4">{gram.uz_title}</h3>
+                            <p className="text-gray-300 text-base mb-6 bg-black/20 p-4 rounded-xl border border-white/5">{gram.explanation}</p>
+                            <div className="flex flex-col gap-4">
+                                <h4 className="text-sm font-semibold tracking-wider text-gray-500 uppercase">Misollar (Examples)</h4>
+                                {gram.examples.map((ex, i) => (
+                                    <div key={i} className="pl-4 border-l-4 border-indigo-500">
+                                        <p className="text-xl text-white mb-1">{ex.hanzi}</p>
+                                        <p className="text-gray-400 text-base mb-1">{ex.pinyin}</p>
+                                        <p className="text-indigo-200/70 text-sm italic">{ex.uz}</p>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            );
+        };
+
+        const TabGrammarTest = () => {
+            const [questions, setQuestions] = useState([]);
+            const [currentIdx, setCurrentIdx] = useState(0);
+            const [score, setScore] = useState(0);
+            const [isFinished, setIsFinished] = useState(false);
+            const [feedback, setFeedback] = useState(null);
+
+            useEffect(() => {
+                const qList = [...GRAMMAR_TEST_DATA].map(q => ({ ...q, options: shuffle([...q.options]) }));
+                setQuestions(shuffle(qList));
+            }, []);
+
+            const handleAnswer = (opt) => {
+                if (feedback !== null) return;
+                const isCorrect = opt === questions[currentIdx].answer;
+                if (isCorrect) setScore(s => s + 1);
+                setFeedback({ selected: opt, isCorrect });
+
+                setTimeout(() => {
+                    setFeedback(null);
+                    if (currentIdx + 1 < questions.length) {
+                        setCurrentIdx(c => c + 1);
+                    } else {
+                        setIsFinished(true);
+                    }
+                }, 1200);
+            };
+
+            const restart = () => {
+                const qList = [...GRAMMAR_TEST_DATA].map(q => ({ ...q, options: shuffle([...q.options]) }));
+                setQuestions(shuffle(qList));
+                setCurrentIdx(0);
+                setScore(0);
+                setIsFinished(false);
+            };
+
+            if (questions.length === 0) return null;
+
+            if (isFinished) {
+                return (
+                    <div className="flex flex-col items-center p-8 bg-white/5 backdrop-blur-lg border border-white/10 rounded-3xl w-full max-w-lg mx-auto text-center">
+                        <CheckCircle className="text-emerald-400 mb-6" size={80} />
+                        <h2 className="text-3xl text-white font-bold mb-2">测试完成！</h2>
+                        <p className="text-xl text-indigo-200 mb-8">得分： {score} / {questions.length}</p>
+                        <button onClick={restart} className="flex items-center gap-2 py-3 px-8 bg-indigo-600 hover:bg-indigo-500 rounded-full text-white font-medium transition-all shadow-lg">
+                            <RefreshCcw size={20} /> 再来一次
+                        </button>
+                    </div>
+                );
+            }
+
+            const currentQ = questions[currentIdx];
+
+            return (
+                <div className="flex flex-col p-8 bg-white/5 backdrop-blur-lg border border-white/10 rounded-3xl w-full max-w-lg mx-auto shadow-2xl">
+                    <div className="flex justify-between items-center text-sm font-medium text-gray-400 mb-8">
+                        <span>问题 {currentIdx + 1} / {questions.length}</span>
+                        <span>正确: <span className="text-emerald-400">{score}</span></span>
+                    </div>
+                    <h2 className="text-center text-gray-300 text-lg mb-6">请选择正确的词语完成句子：</h2>
+                    <div className="mb-10 p-6 bg-black/20 rounded-2xl border border-white/5">
+                        <h1 className="text-3xl font-medium text-white leading-relaxed">
+                            {currentQ.question}
+                        </h1>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        {currentQ.options.map((opt, i) => {
+                            let btnClass = "py-4 px-4 rounded-xl border font-medium text-xl transition-all text-center ";
+                            if (feedback) {
+                                if (opt === currentQ.answer) {
+                                    btnClass += "bg-emerald-500/20 border-emerald-500/50 text-emerald-200";
+                                } else if (opt === feedback.selected && !feedback.isCorrect) {
+                                    btnClass += "bg-red-500/20 border-red-500/50 text-red-200";
+                                } else {
+                                    btnClass += "bg-white/5 border-white/10 text-gray-400 opacity-50";
+                                }
+                            } else {
+                                btnClass += "bg-white/5 border-white/10 text-gray-200 hover:bg-white/10 hover:border-white/30";
+                            }
+                            return (
+                                <button key={i} onClick={() => handleAnswer(opt)} className={btnClass} disabled={feedback !== null}>
+                                    {opt}
+                                </button>
+                            );
+                        })}
+                    </div>
+                </div>
+            );
+        };
+
+        const TabFillBlanks = () => {
+            const [questions, setQuestions] = useState([]);
+            const [currentIdx, setCurrentIdx] = useState(0);
+            const [score, setScore] = useState(0);
+            const [isFinished, setIsFinished] = useState(false);
+            const [feedback, setFeedback] = useState(null);
+
+            useEffect(() => {
+                const qList = [...FILL_BLANKS_DATA].map(q => ({ ...q, options: shuffle([...q.options]) }));
+                setQuestions(shuffle(qList));
+            }, []);
+
+            const handleAnswer = (opt) => {
+                if (feedback !== null) return;
+                const isCorrect = opt === questions[currentIdx].answer;
+                if (isCorrect) setScore(s => s + 1);
+                setFeedback({ selected: opt, isCorrect });
+
+                setTimeout(() => {
+                    setFeedback(null);
+                    if (currentIdx + 1 < questions.length) {
+                        setCurrentIdx(c => c + 1);
+                    } else {
+                        setIsFinished(true);
+                    }
+                }, 1200);
+            };
+
+            const restart = () => {
+                const qList = [...FILL_BLANKS_DATA].map(q => ({ ...q, options: shuffle([...q.options]) }));
+                setQuestions(shuffle(qList));
+                setCurrentIdx(0);
+                setScore(0);
+                setIsFinished(false);
+            };
+
+            if (questions.length === 0) return null;
+
+            if (isFinished) {
+                return (
+                    <div className="flex flex-col items-center p-8 bg-white/5 backdrop-blur-lg border border-white/10 rounded-3xl w-full max-w-lg mx-auto text-center">
+                        <CheckCircle className="text-emerald-400 mb-6" size={80} />
+                        <h2 className="text-3xl text-white font-bold mb-2">Test Yakunlandi!</h2>
+                        <p className="text-xl text-indigo-200 mb-8">Natijangiz: {score} / {questions.length}</p>
+                        <button onClick={restart} className="flex items-center gap-2 py-3 px-8 bg-indigo-600 hover:bg-indigo-500 rounded-full text-white font-medium transition-all shadow-lg">
+                            <RefreshCcw size={20} /> Qaytadan boshlash
+                        </button>
+                    </div>
+                );
+            }
+
+            const currentQ = questions[currentIdx];
+            const sentenceParts = currentQ.sentence.split("（  ）");
+
+            return (
+                <div className="flex flex-col p-8 bg-white/5 backdrop-blur-lg border border-white/10 rounded-3xl w-full max-w-2xl mx-auto shadow-2xl">
+                    <div className="flex justify-between items-center text-sm font-medium text-gray-400 mb-8">
+                        <span>Savol {currentIdx + 1} / {questions.length}</span>
+                        <span>To'g'ri: <span className="text-emerald-400">{score}</span></span>
+                    </div>
+                    <h2 className="text-center text-gray-300 text-lg mb-8">Gapni to'ldirish uchun mos so'zni tanlang:</h2>
+                    
+                    <div className="mb-12 p-8 bg-black/30 rounded-2xl border border-white/10 text-center shadow-inner">
+                        <p className="text-3xl font-medium text-white leading-relaxed">
+                            {sentenceParts[0]}
+                            <span className={`inline-block mx-2 px-6 py-1 border-b-4 border-indigo-500 ${feedback ? (feedback.isCorrect ? 'text-emerald-400 border-emerald-500' : 'text-red-400 border-red-500') : 'text-indigo-400'}`}>
+                                {feedback ? feedback.selected : "____"}
+                            </span>
+                            {sentenceParts[1]}
+                        </p>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                        {currentQ.options.map((opt, i) => {
+                            let btnClass = "py-4 px-4 rounded-xl border font-medium text-2xl transition-all text-center tracking-widest ";
+                            if (feedback) {
+                                if (opt === currentQ.answer) {
+                                    btnClass += "bg-emerald-500/20 border-emerald-500/50 text-emerald-200";
+                                } else if (opt === feedback.selected && !feedback.isCorrect) {
+                                    btnClass += "bg-red-500/20 border-red-500/50 text-red-200";
+                                } else {
+                                    btnClass += "bg-white/5 border-white/10 text-gray-400 opacity-50";
+                                }
+                            } else {
+                                btnClass += "bg-white/5 border-white/10 text-gray-200 hover:bg-white/10 hover:border-white/30 hover:-translate-y-1";
+                            }
+                            return (
+                                <button key={i} onClick={() => handleAnswer(opt)} className={btnClass} disabled={feedback !== null}>
+                                    {opt}
+                                </button>
+                            );
+                        })}
+                    </div>
+                </div>
+            );
+        };
+
+        // --- 主应用 ---
+        function App() {
+            const [activeTab, setActiveTab] = useState('Lug\'at');
+            const tabs = ['Lug\'at', 'Lug\'at testi', 'Muloqot', 'Grammatika', 'Grammatika testi', 'So\'zlarni to\'ldirish'];
+
+            return (
+                <div className="min-h-screen bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-indigo-900 via-slate-900 to-black font-sans flex flex-col selection:bg-indigo-500/30">
+                    <header className="w-full pt-10 pb-6 px-6 flex flex-col items-center justify-center border-b border-white/5 bg-black/20 backdrop-blur-xl sticky top-0 z-50">
+                        <h1 className="text-3xl md:text-5xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-indigo-300 to-purple-300 mb-3 tracking-wide text-center">
+                            第18课：我学会了包饺子
+                        </h1>
+                        <h2 className="text-sm md:text-base font-medium text-indigo-200/80 uppercase tracking-[0.2em] text-center">
+                            Dilfuza Kāng lǎo shī bilan xitoy tilini o'rganmiz
+                        </h2>
+                        <div className="flex flex-wrap justify-center gap-2 mt-8">
+                            {tabs.map((tab) => (
+                                <button
+                                    key={tab}
+                                    onClick={() => setActiveTab(tab)}
+                                    className={`px-5 py-2 rounded-full text-sm font-medium transition-all duration-300 ${
+                                        activeTab === tab 
+                                        ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/30 border border-indigo-500' 
+                                        : 'bg-white/5 text-gray-400 hover:bg-white/10 hover:text-white border border-transparent'
+                                    }`}
+                                >
+                                    {tab}
+                                </button>
+                            ))}
+                        </div>
+                    </header>
+
+                    <main className="flex-grow w-full max-w-7xl mx-auto p-6 md:p-12">
+                        {activeTab === 'Lug\'at' && <TabFlashcards />}
+                        {activeTab === 'Lug\'at testi' && <TabVocabTest />}
+                        {activeTab === 'Muloqot' && <TabDialogues />}
+                        {activeTab === 'Grammatika' && <TabGrammar />}
+                        {activeTab === 'Grammatika testi' && <TabGrammarTest />}
+                        {activeTab === 'So\'zlarni to\'ldirish' && <TabFillBlanks />}
+                    </main>
+
+                    <footer className="w-full py-8 text-center bg-black/40 border-t border-white/5 backdrop-blur-md">
+                        <p className="text-gray-400 text-sm tracking-widest font-medium">HSK 3 NEW3.0 - Lesson 18</p>
+                        <p className="text-gray-500 text-xs mt-2">&copy; 2026 Dilfuza Kāng lǎo shī (telegram@diffila)</p>
+                    </footer>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
